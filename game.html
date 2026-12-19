@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html>
+<head>
+   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="nyanko-core.js"></script>
+
+  <style>
+    body { text-align: center; font-family: sans-serif; background: #f4f4f9; margin: 0; padding: 8px; }
+    .header { max-width: 820px; margin: 0 auto 10px; background: #333; color: #fff; padding: 10px; border-radius: 8px; }
+    .res-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: 13px; margin-top: 5px; background: rgba(255,255,255,0.1); padding: 5px 10px; border-radius: 6px; }
+    .nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 8px; }
+    .nav button { font-size: 13px; padding: 7px 11px; background: #ddd; color: #000; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; }
+    .nav button.active-tab { background: #ff9800; color: #fff; }
+    .nav button.admin-tab { background: #d32f2f; color: #fff; }
+    .nav button.admin-tab.active-tab { background: #ff5252; outline: 2px solid #ffd54f; }
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+    .container { max-width: 820px; margin: 0 auto 12px; background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .area-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; background: #e3f2fd; padding: 10px; border-radius: 8px; margin-bottom: 12px; }
+    .stage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; max-height: 440px; overflow-y: auto; padding: 6px; border: 1px solid #eee; border-radius: 6px; }
+    .st-btn { padding: 10px 4px; border-radius: 6px; border: 1px solid #ccc; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .st-cleared { background: #e8f5e9; color: #2e7d32; border-color: #81c784; }
+    .st-current { background: #ff9800; color: #fff; border-color: #f57c00; }
+    .st-locked { background: #eceff1; color: #90a4ae; cursor: not-allowed; }
+    .st-boss { border-width: 2px; border-color: #d32f2f; }
+    .battle-wrap { max-width: 820px; margin: 0 auto; background: #263238; color: #fff; padding: 10px; border-radius: 10px; user-select: none; }
+    .canvas-wrap { position: relative; margin-top: 6px; }
+    canvas { background: linear-gradient(#81d4fa 0%, #e1f5fe 68%, #8bc34a 68%, #558b2f 100%); border: 2px solid #fff; border-radius: 8px; width: 100%; height: auto; display: block; }
+    .hud-row { margin: 8px 0; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .wallet-btn { background: linear-gradient(45deg, #ff9800, #f57c00); color: #fff; border: 2px solid #fff; border-radius: 8px; padding: 7px 12px; font-weight: bold; font-size: 12px; cursor: pointer; }
+    .wallet-btn:disabled, .cannon-btn:disabled { background: #546e7a; border-color: #90a4ae; color: #cfd8dc; cursor: not-allowed; }
+    .cannon-btn { background: linear-gradient(45deg, #00bcd4, #0288d1); color: #fff; border: 2px solid #fff; border-radius: 8px; padding: 7px 12px; font-weight: bold; font-size: 12px; cursor: pointer; }
+    .deck-panel { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .unit-btn { background: #fff; color: #222; border: 2px solid #4caf50; border-radius: 8px; padding: 5px 3px; cursor: pointer; font-weight: bold; font-size: 11px; position: relative; overflow: hidden; }
+    .unit-btn:disabled { opacity: 0.55; cursor: not-allowed; border-color: #999; }
+    .cd-bar { position: absolute; bottom: 0; left: 0; height: 4px; background: #e91e63; width: 0%; }
+    .overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.84); border-radius: 8px; display: none; flex-direction: column; justify-content: center; align-items: center; padding: 15px; }
+    .res-btn { padding: 9px 18px; font-size: 14px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; margin: 5px; }
+    .deck-slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; background: #e8f5e9; padding: 10px; border-radius: 8px; border: 2px solid #4caf50; margin-bottom: 12px; }
+    .slot { padding: 6px 4px; background: #fff; border: 1px solid #4caf50; border-radius: 6px; font-size: 11px; cursor: pointer; min-height: 76px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .slot.empty { background: #f1f8e9; color: #888; border: 1px dashed #aaa; cursor: default; }
+    .filter-bar { margin-bottom: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+    .filter-btn { padding: 5px 10px; border: 1px solid #ccc; background: #fff; border-radius: 15px; cursor: pointer; font-size: 12px; font-weight: bold; }
+    .filter-btn.active { background: #2196f3; color: #fff; border-color: #2196f3; }
+    .char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; max-height: 460px; overflow-y: auto; padding: 5px; border: 1px solid #eee; }
+    .card { border: 1px solid #ccc; border-radius: 6px; padding: 8px; font-size: 12px; cursor: pointer; background: #fff; }
+    .card.in-deck { border: 2px solid #4caf50; background: #e8f5e9; }
+    .card.unowned { opacity: 0.45; background: #eceff1; cursor: default; }
+    .card.evo-lv2 { border: 2px solid #43a047; background: #f1f8e9; }
+    .card.evo-lv3 { border: 2px solid #e91e63; background: linear-gradient(135deg, #fce4ec, #fff3e0); }
+    .card.legend-card { border: 2px solid #9c27b0; box-shadow: 0 0 8px rgba(156,39,176,0.45); background: linear-gradient(135deg, #f3e5f5, #e1f5fe); }
+    .icon-circle { width: 38px; height: 38px; line-height: 38px; font-size: 20px; border-radius: 50%; margin: 0 auto 3px; border: 1px solid #999; text-align: center; }
+    .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; color: #fff; margin-bottom: 3px; }
+    .evo-btn { width: 100%; padding: 5px 4px; margin-top: 4px; border: none; border-radius: 5px; font-size: 11px; font-weight: bold; color: #fff; cursor: pointer; }
+    .evo-mat-banner { background: #e8f5e9; border: 2px solid #66bb6a; border-radius: 8px; padding: 10px; margin-bottom: 12px; font-size: 13px; }
+    .title-card { border: 2px solid #e0e0e0; border-radius: 8px; padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; text-align: left; }
+    .title-pill { display: inline-block; color: #fff; padding: 3px 10px; border-radius: 12px; font-weight: bold; font-size: 12px; }
+         .rainbow-pill {
+      display: inline-block;
+      color: #fff !important;
+      background-image: linear-gradient(90deg, #ff0044, #ff8800, #ffee00, #00e676, #00b0ff, #7c4dff, #ff0044) !important;
+      background-size: 200% auto !important;
+      animation: rainbowFlow 1.8s linear infinite !important;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.85), 0 0 6px rgba(0,0,0,0.6);
+      box-shadow: 0 0 10px rgba(255, 215, 0, 0.85);
+      border: 1px solid rgba(255,255,255,0.6);
+    }
+    @keyframes rainbowFlow {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+
+
+    .rank-row { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; text-align: left; }
+    .chat-box { max-height: 360px; overflow-y: auto; border: 1px solid #ddd; border-radius: 8px; padding: 10px; background: #fafafa; text-align: left; margin-bottom: 10px; }
+    .chat-msg { border-bottom: 1px solid #eee; padding: 6px 0; font-size: 13px; }
+    .ny-box { max-width: 780px; margin: 0 auto 12px; background: linear-gradient(135deg, #1a1a1a, #b71c1c, #ff8f00); color: #fff; border: 3px solid #ffd700; padding: 15px; border-radius: 12px; }
+    .xmas-box { max-width: 780px; margin: 0 auto 12px; background: linear-gradient(135deg, #b71c1c, #1b5e20); color: #fff; border: 3px solid #ffd54f; padding: 15px; border-radius: 12px; }
+    .locked-banner { max-width: 780px; margin: 0 auto 10px; background: #eceff1; border: 2px dashed #90a4ae; color: #546e7a; padding: 10px; border-radius: 10px; }
+    .event-box { max-width: 780px; margin: 0 auto 12px; background: linear-gradient(135deg, #e3f2fd, #f3e5f5); border: 3px solid #6a1b9a; padding: 15px; border-radius: 10px; }
+    .gacha-btn { font-size: 14px; padding: 10px 18px; background: #e91e63; color: #fff; border: none; border-radius: 8px; cursor: pointer; margin: 4px; font-weight: bold; }
+    .result-box { max-width: 780px; margin: 0 auto 12px; padding: 12px; border-radius: 8px; background: #fff; border: 2px dashed #ff9800; display: none; text-align: left; }
+    .res-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; border-bottom: 1px solid #ffe0b2; padding-bottom: 6px; }
+    .admin-box { text-align: left; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 12px; background: #fafafa; }
+    .admin-box h4 { margin: 0 0 8px; color: #b71c1c; }
+    .admin-input { padding: 6px 8px; border: 1px solid #ccc; border-radius: 5px; font-size: 13px; margin: 3px 0; }
+    .admin-btn { padding: 6px 11px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; color: #fff; font-size: 12px; margin: 2px; }
+    .user-admin-card { background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 10px; margin-bottom: 8px; line-height: 1.7; }
+    .toast { position: fixed; bottom: 14px; right: 14px; background: #323232; color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 12px; display: none; z-index: 999; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      👤 <span id="disp-user">ゲスト</span> <span id="header-title-badge"></span>
+      <button type="button" id="btn-bonus" onclick="claimBonus()" style="margin-left:8px; font-size:11px; padding:3px 8px; background:#4caf50; color:#fff; border:none; border-radius:4px; cursor:pointer;">🎁 ログボ</button>
+      <button type="button" onclick="logout()" style="margin-left:4px; font-size:11px; padding:3px 8px;">ログアウト</button>
+    </div>
+    <div class="res-bar">
+      <span>🥫 ネコ缶: <strong id="nekokan" style="color:#ffd54f;">0</strong></span>
+      <span>⚡ XP: <strong id="xp-val" style="color:#fff176;">0</strong></span>
+      <span>💎 結晶: <strong id="crystals" style="color:#80deea;">0</strong></span>
+      <span>🌱 マタタビ: <strong id="matatabi" style="color:#a5d6a7;">0</strong></span>
+      <span>🌈 虹マタタビ: <strong id="rainbow-matatabi" style="color:#f48fb1;">0</strong></span>
+    </div>
+    <div class="nav">
+            <button type="button" id="tab-story" onclick="switchView('story')">📜 ストーリー</button>
+      <button type="button" id="tab-stages" class="active-tab" onclick="switchView('stages')">⚔️ ステージ</button>
+      <button type="button" id="tab-deck" onclick="switchView('deck')">🐾 編成 (最大10体)</button>
+      <button type="button" id="tab-evo" onclick="switchView('evo')">⚡ 育成・進化</button>
+      <button type="button" id="tab-gacha" onclick="switchView('gacha')">🎰 ガチャ</button>
+      <button type="button" id="tab-zukan" onclick="switchView('zukan')">📖 図鑑</button>
+      <button type="button" id="tab-titles" onclick="switchView('titles')">🎖️ 称号</button>
+      <button type="button" id="tab-ranking" onclick="switchView('ranking')">🏆 ランキング</button>
+      <button type="button" id="tab-chat" onclick="switchView('chat')">💬 チャット</button>
+      <button type="button" id="tab-admin" class="admin-tab" onclick="switchView('admin')" style="display:none;">🔨 管理</button>
+    </div>
+  </div>
+
+  <div id="view-stages" class="view-section active">
+    <div class="container">
+      <h3 style="margin-top:0;">⚔️ ステージ選択（全3000ステージ・瞬間切替）</h3>
+      <div style="font-size:13px; color:#555; margin-bottom:8px;">
+        到達ステージ: <strong style="color:#e65100; font-size:16px;">Stage <span id="max-st">1</span></strong> / 3000
+        <span style="font-size:11px; color:#2e7d32; margin-left:8px;">（※クリアで🥫ネコ缶・⚡XP・🌱マタタビ獲得！）</span>
+      </div>
+      <div class="area-bar">
+        <label style="font-weight:bold; font-size:13px;">📍 エリア:</label>
+        <select id="area-select" onchange="renderStages()" style="padding:6px 10px; font-size:13px; font-weight:bold; border-radius:5px;"></select>
+        <button type="button" onclick="jumpToCurrent()" style="background:#1976d2; color:#fff; border:none; padding:6px 12px; border-radius:5px; font-weight:bold; cursor:pointer;">🚀 攻略中へ</button>
+      </div>
+      <div class="stage-grid" id="stage-grid"></div>
+    </div>
+  </div>
+  <div id="view-battle" class="view-section">
+    <div class="battle-wrap">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <button type="button" onclick="exitBattle()" style="background:#607d8b; color:#fff; border:none; padding:6px 12px; border-radius:5px; font-weight:bold; cursor:pointer;">◀ ステージ一覧へ戻る</button>
+        <div style="font-size:16px; font-weight:bold;">
+          ⚔️ <span id="stage-title">Stage 1</span> <span id="area-badge" style="font-size:11px; background:#1565c0; padding:2px 8px; border-radius:10px;">日本〜宇宙編</span>
+        </div>
+        <div style="font-size:14px; font-weight:bold; color:#ffd54f;">
+          💰 <span id="money">0</span> / <span id="max-money">1000</span> 円
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="gameCanvas" width="800" height="300"></canvas>
+        <div id="result-overlay" class="overlay">
+          <h2 id="res-title" style="font-size:28px; margin:0 0 8px;">🎉 勝利！</h2>
+          <p id="res-desc" style="font-size:14px; margin:0 0 14px; color:#fff9c4; white-space:pre-wrap;"></p>
+          <div>
+            <button type="button" id="next-st-btn" class="res-btn" style="background:#ff9800; color:#fff;">▶ 次のステージへ</button>
+            <button type="button" onclick="exitBattle()" class="res-btn" style="background:#4caf50; color:#fff;">📋 ステージ一覧</button>
+            <button type="button" id="retry-st-btn" class="res-btn" style="background:#2196f3; color:#fff;">🔄 もう一度</button>
+          </div>
+        </div>
+      </div>
+      <div class="hud-row">
+        <button type="button" id="wallet-btn" class="wallet-btn" onclick="upgradeWallet()">
+          💰 働きネコ Lv.<span id="wallet-lv">1</span> (<span id="wallet-cost">100</span>円)
+        </button>
+        <div style="font-size:12px; color:#cfd8dc;">
+          味方城HP: <strong id="ally-hp-txt" style="color:#81c784;">1000</strong> ｜ 敵城HP: <strong id="enemy-hp-txt" style="color:#ff8a80;">1000</strong>
+        </div>
+        <button type="button" id="cannon-btn" class="cannon-btn" onclick="fireCannon()" disabled>
+          ⚡ にゃんこ砲 (<span id="cannon-pct">0</span>%)
+        </button>
+      </div>
+      <div class="deck-panel" id="deck-buttons"></div>
+    </div>
+  </div>
+
+  <div id="view-deck" class="view-section">
+    <div class="container">
+      <h3 style="margin-top:0;">🐾 出撃デッキ編成（最大10体 / 変更は即保存）</h3>
+      <div class="deck-slots" id="deck-area"></div>
+      <div class="filter-bar" id="deck-filter-bar"></div>
+      <div class="char-grid" id="owned-grid"></div>
+    </div>
+  </div>
+
+  <div id="view-evo" class="view-section">
+    <div class="container">
+      <h3 style="margin-top:0;">⚡ XPレベルアップ ＆ 🧬 進化ラボ</h3>
+      <div class="evo-mat-banner">
+        <strong>所持リソース：</strong>
+        ⚡ XP: <strong style="color:#ef6c00; font-size:15px;"><span id="evo-xp-cnt">0</span></strong> ／
+        🌱 マタタビ: <strong style="color:#2e7d32; font-size:15px;"><span id="evo-mat-cnt">0</span> 個</strong> ／
+        🌈 虹マタタビ: <strong style="color:#c2185b; font-size:15px;"><span id="evo-rmat-cnt">0</span> 個</strong>
+        <div style="font-size:11px; color:#444; margin-top:4px;">
+          ⚡ <strong>レベルアップ（最大Lv.50）</strong>：1LvごとにHP・攻撃力 <strong>+20%UP</strong> ／
+          ✨ <strong>第2形態</strong>：🌱マタタビ（2.0倍） ／
+          🔥 <strong>第3形態</strong>：🌈虹マタタビ（3.5倍）
+        </div>
+      </div>
+      <div class="filter-bar" id="evo-filter-bar"></div>
+      <div class="char-grid" id="evo-grid"></div>
+    </div>
+  </div>
+    <div id="view-gacha" class="view-section">
+    <div id="result-area" class="result-box"></div>
+
+    <div id="ny-open-area" class="ny-box" style="display:none;">
+      <h3 style="margin:2px 0 6px; color:#ffd700;">⛩️ 年末年始！超祝祭ゴッドガチャ（12/29〜31・1/1〜3限定）</h3>
+      <p style="font-size:12px; margin:0 0 8px;">伝説レア 0.08% ｜ 年末年始限定 0.8% ｜ 超激レア 0.5% ｜ 激レア 10% ｜ レア 88.62%</p>
+      <button type="button" class="gacha-btn" style="background:#ffd700; color:#111;" onclick="drawNewYearGacha(1)">🎍 1回 (250個)</button>
+      <button type="button" class="gacha-btn" style="background:#d50000; border:1px solid #ffd700;" onclick="drawNewYearGacha(10)">🌅 10連 (2500個)</button>
+      <button type="button" class="gacha-btn" style="background:#4a148c; border:1px solid #ffd700;" onclick="drawNewYearGacha(100)">🔥 100連 (25000個)</button>
+    </div>
+
+    <div id="ny-locked-area" class="locked-banner" style="display:none;">
+      <div style="font-weight:bold; font-size:14px; color:#d84315;">🎍 年末年始限定ガチャ（12/29〜31・1/1〜3の6日間限定）</div>
+      <div id="ny-admin-test" style="display:none; margin-top:6px;">
+        <button type="button" onclick="openNewYearUI()" style="background:#607d8b; color:#fff; border:none; padding:4px 10px; border-radius:4px; font-size:11px; cursor:pointer;">🔨 管理者テスト表示</button>
+      </div>
+    </div>
+
+    <div id="xmas-open-area" class="xmas-box" style="display:none;">
+      <h3 style="margin:2px 0 6px; color:#ffd54f;">🎅 聖夜限定！クリスマスガチャ（12/24・25限定）</h3>
+      <p style="font-size:12px; margin:0 0 8px;">伝説レア 0.05% ｜ 聖夜限定 0.5% ｜ 超激レア 0.4% ｜ 激レア 10% ｜ レア 89.05%</p>
+      <button type="button" class="gacha-btn" style="background:#ffd54f; color:#3e2723;" onclick="drawXmasGacha(1)">🎄 1回 (200個)</button>
+      <button type="button" class="gacha-btn" style="background:#ff1744;" onclick="drawXmasGacha(10)">🎅 10連 (2000個)</button>
+      <button type="button" class="gacha-btn" style="background:#4a148c;" onclick="drawXmasGacha(100)">🔥 100連 (20000個)</button>
+    </div>
+
+    <div id="xmas-locked-area" class="locked-banner" style="display:none;">
+      <div style="font-weight:bold; font-size:14px; color:#c62828;">🎄 聖夜限定！24・25日クリスマスガチャ（12/24・25限定）</div>
+      <div id="xmas-admin-test" style="display:none; margin-top:6px;">
+        <button type="button" onclick="openXmasUI()" style="background:#607d8b; color:#fff; border:none; padding:4px 10px; border-radius:4px; font-size:11px; cursor:pointer;">🔨 管理者テスト表示</button>
+      </div>
+    </div>
+
+    <div id="event-gacha-area" class="event-box" style="display:none;">
+      <h3 id="ev-title" style="margin:2px 0 6px; color:#4a148c;">✨ 期間限定！超にゃんこ祭</h3>
+      <p id="ev-desc" style="font-size:12px; color:#333; margin:0 0 6px;"></p>
+      <p id="ev-rates" style="font-size:12px; font-weight:bold; color:#d50000; margin:0 0 8px;"></p>
+      <button type="button" id="ev-btn-1" class="gacha-btn" style="background:#6a1b9a;" onclick="drawEventGacha(1)">1回 (150個)</button>
+      <button type="button" id="ev-btn-10" class="gacha-btn" style="background:#d50000;" onclick="drawEventGacha(10)">10連 (1500個)</button>
+      <button type="button" id="ev-btn-100" class="gacha-btn" style="background:#1a237e;" onclick="drawEventGacha(100)">🔥 100連 (15000個)</button>
+    </div>
+
+    <div class="container">
+      <h3 style="margin-top:0;">🎰 常設レアガチャ（全215体排出・超激渋確率）</h3>
+      <p style="font-size:12px; color:#666;">
+        <strong style="color:#7b1fa2;">🌌伝説レア 0.02%</strong> ｜ <strong style="color:#e65100;">超激レア 0.2%</strong> ｜ 激レア 8% ｜ レア 91.78%<br>
+        <span style="color:#2e7d32;">（※所持済みキャラが被ると進化素材「🌱マタタビ / 🌈虹マタタビ」＆⚡XPに変換！）</span>
+      </p>
+      <button type="button" class="gacha-btn" onclick="drawGacha(1)">1回引く (100個)</button>
+      <button type="button" class="gacha-btn" style="background:#9c27b0;" onclick="drawGacha(10)">10連ガチャ (1000個)</button>
+      <button type="button" class="gacha-btn" style="background:#311b92;" onclick="drawGacha(100)">🔥 100連ガチャ (10000個)</button>
+    </div>
+  </div>
+
+  <div id="view-zukan" class="view-section">
+    <div class="container">
+      <h3 style="margin-top:0;">📖 にゃんこ図鑑（所持率: <span id="zukan-count">0</span> / <span id="zukan-total">245</span>体）</h3>
+      <div class="filter-bar" id="zukan-filter-bar"></div>
+      <div class="char-grid" id="zukan-grid"></div>
+    </div>
+  </div>
+
+
+  <div id="view-titles" class="view-section">
+    <div class="container">
+      <h3 style="margin-top:0;">🎖️ 称号ショップ ＆ 装備（瞬間切替）</h3>
+      <p style="font-size:13px; color:#555;">💎 神託の結晶で称号を解放・装備できます（装備中の称号はチャットやランキングに表示！）</p>
+      <div id="custom-titles-area"></div>
+      <div id="titles-list-area"></div>
+    </div>
+  </div>
+
+  <div id="view-ranking" class="view-section">
+    <div class="container">
+      <h3 style="margin-top:0;">🏆 プレイヤーランキング</h3>
+      <div style="margin-bottom:10px;">
+        <button type="button" class="filter-btn active" id="rk-btn-stage" onclick="loadRanking('stage')">⚔️ 到達ステージ順</button>
+        <button type="button" class="filter-btn" id="rk-btn-chars" onclick="loadRanking('chars')">🐾 図鑑所持数順</button>
+      </div>
+      <div id="ranking-list">読み込み中...</div>
+    </div>
+  </div>
+
+  <div id="view-chat" class="view-section">
+    <div class="container">
+      <h3 style="margin-top:0;">💬 全体チャット</h3>
+      <div id="chat-box" class="chat-box">読み込み中...</div>
+      <div style="display:flex; gap:6px; justify-content:center;">
+              <input type="text" id="chat-input" placeholder="メッセージを入力（150文字以内）" maxlength="150" onkeydown="if(event.key==='Enter' && !event.isComposing){ sendChat(); }" style="width:72%; padding:8px; border:1px solid #ccc; border-radius:6px;">
+
+        <button type="button" onclick="sendChat()" style="padding:8px 16px; background:#2196f3; color:#fff; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">送信</button>
+      </div>
+    </div>
+  </div>
+  <div id="view-admin" class="view-section">
+    <div class="container">
+      <h3 style="margin-top:0; color:#b71c1c;">🔨 管理者コントロールパネル（ロードゼロ切替）</h3>
+      <div class="admin-box">
+        <h4>📢 お知らせ更新</h4>
+        <input type="text" id="adm-notice-title" class="admin-input" placeholder="タイトル" style="width:95%;"><br>
+        <textarea id="adm-notice-body" class="admin-input" placeholder="お知らせ本文" rows="2" style="width:95%;"></textarea><br>
+        <button type="button" class="admin-btn" style="background:#ff9800;" onclick="admPostNotice()">お知らせを投稿</button>
+      </div>
+      <div class="admin-box">
+        <h4>🎁 全プレイヤー一斉配布</h4>
+        <select id="adm-gift-type" class="admin-input">
+          <option value="nekokan">🥫 ネコ缶</option>
+          <option value="xp">⚡ XP</option>
+          <option value="crystals">💎 神託の結晶</option>
+          <option value="matatabi">🌱 マタタビ（進化素材）</option>
+          <option value="rainbowMatatabi">🌈 虹マタタビ（超進化素材）</option>
+        </select>
+        <input type="number" id="adm-gift-amt" class="admin-input" value="1000" style="width:90px;"> 個
+        <input type="text" id="adm-gift-reason" class="admin-input" placeholder="配布理由（例：伝説レア実装記念）" style="width:200px;">
+        <button type="button" class="admin-btn" style="background:#e91e63;" onclick="admGiftAll()">全員に配布</button>
+      </div>
+      <div class="admin-box">
+        <h4>✨ 期間限定ガチャ設定</h4>
+        <label><input type="checkbox" id="adm-ev-active" checked> 開催中にする</label><br>
+        タイトル: <input type="text" id="adm-ev-title" class="admin-input" style="width:240px;">
+        1回コスト: <input type="number" id="adm-ev-cost" class="admin-input" value="150" style="width:70px;">
+        限定激レア確率(%): <input type="number" id="adm-ev-rate" class="admin-input" value="0.1" step="0.01" style="width:70px;"><br>
+        説明文: <input type="text" id="adm-ev-desc" class="admin-input" style="width:95%;"><br>
+        <button type="button" class="admin-btn" style="background:#1976d2;" onclick="admSaveEvent()">ガチャ設定を保存</button>
+      </div>
+      <div class="admin-box">
+        <h4>👥 ユーザーデータ管理（XP・進化素材・管理者権限付与・全245体コンプ・Lv50MAX）</h4>
+        <button type="button" class="admin-btn" style="background:#607d8b; margin-bottom:8px;" onclick="loadAdminUsers()">🔄 最新リスト再読み込み</button>
+        <div id="adm-users-list">読み込み中...</div>
+      </div>
+    </div>
+  </div>
+  <div id="view-story" class="view-section">
+    <div class="container">
+      <h3 style="margin-top:0;">📜 にゃんこ大戦争 ストーリーモード</h3>
+      <p style="font-size:12px; color:#555;">ステージを進めると新しい物語が解放されます！初回読了で報酬もゲット！</p>
+      <div id="story-list"></div>
+    </div>
+  </div>
+
+  <div id="story-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:1000; justify-content:center; align-items:center; padding:12px;">
+    <div style="max-width:600px; width:100%; background:#1a1a2e; border:3px solid #ffd54f; border-radius:12px; padding:18px; color:#fff; text-align:left; box-shadow:0 0 20px rgba(255,213,79,0.4);">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #444; padding-bottom:8px; margin-bottom:12px;">
+        <strong id="st-modal-title" style="color:#ffd54f; font-size:15px;">第1章</strong>
+        <button type="button" onclick="closeStoryModal()" style="background:#546e7a; color:#fff; border:none; padding:4px 10px; border-radius:4px; font-size:11px; cursor:pointer;">スキップ / 閉じる</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:14px; min-height:110px; background:rgba(255,255,255,0.06); padding:14px; border-radius:8px; margin-bottom:14px;">
+        <div id="st-modal-icon" style="font-size:48px; min-width:60px; text-align:center;">🐱</div>
+        <div>
+          <div id="st-modal-speaker" style="font-weight:bold; color:#80deea; font-size:13px; margin-bottom:4px;">ネコ</div>
+          <div id="st-modal-text" style="font-size:14px; line-height:1.6; color:#fff;">...</div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span id="st-modal-page" style="font-size:12px; color:#aaa;">1 / 5</span>
+        <button type="button" id="st-modal-next" onclick="nextStoryLine()" style="background:#ff9800; color:#fff; border:none; padding:9px 22px; border-radius:6px; font-weight:bold; font-size:14px; cursor:pointer;">次へ ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">💾 セーブ完了</div>
+  <script>
+       const ALL_CHARS = window.ALL_CHARS_DATA;
+    const TITLES_LIST = window.TITLES_DATA;
+    const MAX_TOTAL_STAGE = 3000;
+    const MAX_DECK = 10;
+    const MAX_CHAR_LV = 50;
+    let curUser = 'ゲスト';
+       let saveData = { nekokan: 200, xp: 500, crystals: 0, matatabi: 0, rainbowMatatabi: 0, ownedIds: [ 0 ], deckIds: [ 0 ], evoLevels: {}, charLevels: {}, ownedTitles: [], customTitles: [], equippedTitle: '', equippedTitleColor: '', maxStage: 1, isAdmin: false };
+
+    try {
+      const u = sessionStorage.getItem('nyanko_user') || localStorage.getItem('nyanko_user');
+      const s = sessionStorage.getItem('nyanko_save') || localStorage.getItem('nyanko_save');
+      if (u && s) { curUser = u; saveData = JSON.parse(s); }
+      if (typeof saveData.xp !== 'number') saveData.xp = 500;
+      if (typeof saveData.matatabi !== 'number') saveData.matatabi = 0;
+      if (typeof saveData.rainbowMatatabi !== 'number') saveData.rainbowMatatabi = 0;
+      if (!Array.isArray(saveData.ownedIds)) saveData.ownedIds = [ 0 ];
+      if (!Array.isArray(saveData.deckIds) || saveData.deckIds.length === 0) saveData.deckIds = [ 0 ];
+      if (!saveData.evoLevels || typeof saveData.evoLevels !== 'object') saveData.evoLevels = {};
+      if (!saveData.charLevels || typeof saveData.charLevels !== 'object') saveData.charLevels = {};
+      if (!Array.isArray(saveData.ownedTitles)) saveData.ownedTitles = [];
+      if (!Array.isArray(saveData.customTitles)) saveData.customTitles = [];
+    } catch (e) {}
+
+
+    function getCharCap(id) {
+      return (saveData.levelCaps && saveData.levelCaps[id]) ? 50 : 30;
+    }
+
+    function getCapUnlockCost(c) {
+      if (c.rarity === '伝説レア') return { crystals: 15, rainbowMatatabi: 5, label: '💎結晶15 + 🌈虹マタタビ5' };
+      if (c.rarity === '超激レア' || c.rarity === '聖夜限定' || c.rarity === '年末年始限定' || c.rarity === '管理者限定') return { crystals: 10, rainbowMatatabi: 3, label: '💎結晶10 + 🌈虹マタタビ3' };
+      if (c.rarity === '激レア') return { crystals: 5, matatabi: 10, label: '💎結晶5 + 🌱マタタビ10' };
+      return { crystals: 3, matatabi: 5, label: '💎結晶3 + 🌱マタタビ5' };
+    }
+
+    function getLevelUpCost(c, curLv) {
+      let mult = 1.0;
+      if (c.rarity === '伝説レア') mult = 1.5;
+      else if (c.rarity === '超激レア' || c.rarity === '聖夜限定' || c.rarity === '年末年始限定' || c.rarity === '管理者限定') mult = 1.0;
+      else if (c.rarity === '激レア') mult = 0.7;
+      else if (c.rarity === 'レア') mult = 0.4;
+      else mult = 0.25;
+
+      if (curLv >= 30) {
+        return Math.floor((3000000 + (curLv - 30) * 450000) * mult);
+      }
+      return Math.floor((200 + curLv * curLv * 120) * mult);
+    }
+
+    function getEvoCost(c, targetLv) {
+      if (targetLv === 2) {
+        if (c.rarity === '基本' || c.rarity === 'レア') return { type: 'matatabi', label: '🌱マタタビ', amount: 2 };
+        if (c.rarity === '激レア') return { type: 'matatabi', label: '🌱マタタビ', amount: 5 };
+        return { type: 'matatabi', label: '🌱マタタビ', amount: 10 };
+      } else {
+        if (c.rarity === '基本' || c.rarity === 'レア') return { type: 'rainbowMatatabi', label: '🌈虹マタタビ', amount: 1 };
+        if (c.rarity === '激レア') return { type: 'rainbowMatatabi', label: '🌈虹マタタビ', amount: 3 };
+        return { type: 'rainbowMatatabi', label: '🌈虹マタタビ', amount: 5 };
+      }
+    }
+
+    function getCharStats(c) {
+      const cap = getCharCap(c.id);
+      const charLv = Math.min(cap, Math.max(1, Number((saveData.charLevels && saveData.charLevels[c.id]) || 1)));
+      const lvMult = 1 + (charLv - 1) * 0.20;
+      const evoLv = Math.min(3, Math.max(1, Number((saveData.evoLevels && saveData.evoLevels[c.id]) || 1)));
+      let evoMult = 1.0, spdMult = 1.0, formLabel = '第1形態', name = c.name, emoji = c.emoji || '🐱', sizeAdd = 0;
+
+      if (evoLv === 3) {
+        evoMult = 3.5; spdMult = 1.25; formLabel = '第3形態';
+        name = c.evo3Name || ('🔥' + c.name);
+        emoji = '🔥' + (c.emoji || '🐱');
+        sizeAdd = 6;
+      } else if (evoLv === 2) {
+        evoMult = 2.0; spdMult = 1.1; formLabel = '第2形態';
+        name = c.evo2Name || ('✨' + c.name);
+        emoji = '✨' + (c.emoji || '🐱');
+        sizeAdd = 3;
+      }
+
+      return {
+        charLv: charLv, cap: cap, evoLv: evoLv, formLabel: formLabel, name: name,
+        hp: Math.floor(c.hp * evoMult * lvMult),
+        atk: Math.floor(c.atk * evoMult * lvMult),
+        speed: Number(((c.speed || 2.0) * spdMult).toFixed(2)),
+        emoji: emoji, size: (c.size || 34) + sizeAdd, cost: c.cost
+      };
+    }
+
+    function makeTitleBadgeHtml(name, color, extraStyle) {
+      if (!name) return '';
+      const isRainbow = (color === 'rainbow');
+      const cls = 'title-pill' + (isRainbow ? ' rainbow-pill' : '');
+      const bgStyle = isRainbow ? '' : ('background:' + (color || '#7b1fa2') + ';');
+      return '<span class="' + cls + '" style="' + bgStyle + (extraStyle || '') + '">' + name + '</span>';
+    }
+
+    function syncTopBar() {
+      document.getElementById('disp-user').innerText = (saveData.isAdmin ? '🔨 ' : '') + curUser;
+      const badgeEl = document.getElementById('header-title-badge');
+      badgeEl.innerHTML = makeTitleBadgeHtml(saveData.equippedTitle, saveData.equippedTitleColor, 'font-size:11px; margin-left:4px; padding:2px 8px;');
+
+      document.getElementById('nekokan').innerText = saveData.nekokan || 0;
+      document.getElementById('xp-val').innerText = (saveData.xp || 0).toLocaleString();
+      document.getElementById('crystals').innerText = saveData.crystals || 0;
+      document.getElementById('matatabi').innerText = saveData.matatabi || 0;
+      document.getElementById('rainbow-matatabi').innerText = saveData.rainbowMatatabi || 0;
+      const eXp = document.getElementById('evo-xp-cnt');
+      const eMat = document.getElementById('evo-mat-cnt');
+      const eRMat = document.getElementById('evo-rmat-cnt');
+      if (eXp) eXp.innerText = (saveData.xp || 0).toLocaleString();
+      if (eMat) eMat.innerText = saveData.matatabi || 0;
+      if (eRMat) eRMat.innerText = saveData.rainbowMatatabi || 0;
+      document.getElementById('max-st').innerText = Math.min(MAX_TOTAL_STAGE, Math.max(1, Number(saveData.maxStage) || 1));
+      if (saveData.isAdmin) document.getElementById('tab-admin').style.display = 'inline-block';
+    }
+    syncTopBar();
+
+    let saveTimer = null;
+    function saveGameAsync() {
+      syncTopBar();
+      try {
+        sessionStorage.setItem('nyanko_save', JSON.stringify(saveData));
+        localStorage.setItem('nyanko_save', JSON.stringify(saveData));
+      } catch (e) {}
+      if (curUser === 'ゲスト') return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        google.script.run.withSuccessHandler(() => {
+          const t = document.getElementById('toast');
+          t.style.display = 'block';
+          setTimeout(() => { t.style.display = 'none'; }, 1200);
+        }).updateUserData(curUser, saveData);
+      }, 400);
+    }
+
+    let isClaimingBonus = false;
+    function claimBonus() {
+      if (curUser === 'ゲスト') return alert('ログインすると受け取れます！');
+      if (isClaimingBonus) return;
+      isClaimingBonus = true;
+      const btn = document.getElementById('btn-bonus');
+      if (btn) btn.disabled = true;
+      google.script.run
+        .withSuccessHandler(res => {
+          isClaimingBonus = false;
+          if (btn) btn.disabled = false;
+          alert(res.msg);
+          if (res.success && res.saveData) {
+            saveData = res.saveData;
+            syncTopBar();
+            try { sessionStorage.setItem('nyanko_save', JSON.stringify(saveData)); localStorage.setItem('nyanko_save', JSON.stringify(saveData)); } catch (e) {}
+          }
+        })
+        .withFailureHandler(() => {
+          isClaimingBonus = false;
+          if (btn) btn.disabled = false;
+          alert('通信エラーが発生しました');
+        })
+        .claimDailyBonus(curUser);
+    }
+    function logout() {
+      try { sessionStorage.clear(); localStorage.clear(); } catch (e) {}
+          window.location.href = "index.html";
+    }
+
+    let battleRunning = false;
+    function switchView(viewName) {
+      if (viewName !== 'battle') battleRunning = false;
+      document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav button').forEach(btn => btn.classList.remove('active-tab'));
+      const target = document.getElementById('view-' + viewName);
+      if (target) target.classList.add('active');
+      const tab = document.getElementById('tab-' + viewName);
+      if (tab) tab.classList.add('active-tab');
+
+      if (viewName === 'stages') renderStages();
+            if (viewName === 'story') renderStoryList();
+      if (viewName === 'deck') { renderDeck(); renderOwned(); }
+      if (viewName === 'evo') renderEvo();
+      if (viewName === 'zukan') renderZukan();
+      if (viewName === 'titles') renderTitles();
+      if (viewName === 'ranking') loadRanking('stage');
+      if (viewName === 'chat') loadChat();
+      if (viewName === 'admin') loadAdminUsers();
+    }
+
+    const areaSelect = document.getElementById('area-select');
+    for (let start = 1; start <= MAX_TOTAL_STAGE; start += 100) {
+      const end = Math.min(MAX_TOTAL_STAGE, start + 99);
+      const opt = document.createElement('option');
+      opt.value = start;
+      let label = 'Stage ' + start + ' 〜 ' + end;
+      if (start >= 2001) label += ' 【新世界・神域編】';
+      else if (start >= 1001) label += ' 【レジェンド魔界編】';
+      else label += ' 【日本〜宇宙編】';
+      opt.innerText = label;
+      areaSelect.appendChild(opt);
+    }
+
+    function jumpToCurrent() {
+      const curMax = Math.min(MAX_TOTAL_STAGE, Math.max(1, Number(saveData.maxStage) || 1));
+      areaSelect.value = Math.floor((curMax - 1) / 100) * 100 + 1;
+      renderStages();
+    }
+
+    function renderStages() {
+      const curMax = Math.min(MAX_TOTAL_STAGE, Math.max(1, Number(saveData.maxStage) || 1));
+      const start = Number(areaSelect.value) || 1;
+      const end = Math.min(MAX_TOTAL_STAGE, start + 99);
+      const grid = document.getElementById('stage-grid');
+      grid.innerHTML = '';
+
+      for (let st = start; st <= end; st++) {
+        const isCleared = st < curMax;
+        const isCurrent = st === curMax;
+        const isBoss = (st % 10 === 0);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'st-btn ' + (isCurrent ? 'st-current' : (isCleared ? 'st-cleared' : 'st-locked')) + (isBoss ? ' st-boss' : '');
+        if (st <= curMax) btn.onclick = () => startBattle(st);
+        let mark = isCleared ? '✔ ' : (isCurrent ? '🔥 ' : '🔒 ');
+        let bossTag = (st % 100 === 0) ? '<br><span style="font-size:10px; color:#d50000;">👑大ボス</span>' : (isBoss ? '<br><span style="font-size:10px;">👹BOSS</span>' : '');
+        btn.innerHTML = mark + 'Stage ' + st + bossTag;
+        grid.appendChild(btn);
+      }
+    }
+    let currentStage = 1, allyHp = 1000, enemyHp = 1000, stageScale = 1;
+    let money = 150, walletLv = 1, maxMoney = 1000, walletCost = 100, cannonCharge = 0;
+    let allies = [], enemies = [], cooldowns = {}, gameOver = false, frameCount = 0;
+    let activeDeckChars = [];
+
+    const enemyPool = [
+      { emoji: '🐶', baseHp: 90, baseAtk: 18, speed: 1.5, size: 30 },
+      { emoji: '🐍', baseHp: 130, baseAtk: 25, speed: 2.1, size: 32 },
+      { emoji: '🐷', baseHp: 320, baseAtk: 42, speed: 1.1, size: 38 },
+      { emoji: '🦍', baseHp: 600, baseAtk: 85, speed: 1.6, size: 44 },
+      { emoji: '🐻', baseHp: 1100, baseAtk: 150, speed: 1.3, size: 48 },
+      { emoji: '👹', baseHp: 2000, baseAtk: 240, speed: 1.5, size: 52 },
+      { emoji: '🐉', baseHp: 3500, baseAtk: 380, speed: 1.7, size: 56 }
+    ];
+
+    function startBattle(st) {
+      currentStage = st; gameOver = false; battleRunning = true; frameCount = 0;
+      allies = []; enemies = []; cooldowns = {}; money = 150; walletLv = 1; maxMoney = 1000; walletCost = 100; cannonCharge = 0;
+      document.getElementById('result-overlay').style.display = 'none';
+      document.getElementById('wallet-lv').innerText = '1';
+      document.getElementById('wallet-cost').innerText = '100';
+      document.getElementById('stage-title').innerText = 'Stage ' + st + (st % 100 === 0 ? ' 【大ボス】' : (st % 10 === 0 ? ' 【BOSS】' : ''));
+
+      const areaBadge = document.getElementById('area-badge');
+      if (st >= 2001) { areaBadge.innerText = '新世界・神域編'; areaBadge.style.background = '#6a1b9a'; }
+      else if (st >= 1001) { areaBadge.innerText = 'レジェンド魔界編'; areaBadge.style.background = '#c62828'; }
+      else { areaBadge.innerText = '日本〜宇宙編'; areaBadge.style.background = '#1565c0'; }
+
+      allyHp = 2000 + st * 40;
+      enemyHp = st <= 1000 ? (1000 + st * 450) : (451000 + (st - 1000) * 1400);
+      stageScale = st <= 1000 ? (1 + st * 0.18) : (181 + (st - 1000) * 0.38);
+
+      activeDeckChars = saveData.deckIds.map(id => ALL_CHARS.find(c => c.id === id)).filter(Boolean).slice(0, 10);
+      const deckPanel = document.getElementById('deck-buttons');
+      deckPanel.innerHTML = '';
+      activeDeckChars.forEach(c => {
+        const stInfo = getCharStats(c);
+        cooldowns[c.id] = 0;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'unit-btn';
+        btn.id = 'unit-btn-' + c.id;
+        btn.innerHTML = '<span style="font-size:18px; display:block;">' + stInfo.emoji + '</span>' +
+          '<div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + stInfo.name + '</div>' +
+          '<div style="color:#e65100;">' + stInfo.cost + '円 (Lv.' + stInfo.charLv + ')</div>' +
+          '<div class="cd-bar" id="cd-bar-' + c.id + '"></div>';
+        btn.onclick = () => spawnAlly(c);
+        deckPanel.appendChild(btn);
+      });
+
+      if (st % 10 === 0) spawnEnemy(true);
+      switchView('battle');
+      requestAnimationFrame(battleLoop);
+    }
+    function exitBattle() { battleRunning = false; gameOver = true; switchView('stages'); }
+
+    function spawnAlly(c) {
+      const stInfo = getCharStats(c);
+      if (gameOver || money < stInfo.cost || cooldowns[c.id] > 0) return;
+      money -= stInfo.cost;
+      cooldowns[c.id] = 90;
+      allies.push({ x: 710, hp: stInfo.hp, atk: stInfo.atk, speed: stInfo.speed, emoji: stInfo.emoji, size: stInfo.size, atkTimer: 0 });
+    }
+
+    function upgradeWallet() {
+      if (gameOver || walletLv >= 8 || money < walletCost) return;
+      money -= walletCost; walletLv++; maxMoney = walletLv * 1000; walletCost = walletLv * 120;
+      document.getElementById('wallet-lv').innerText = walletLv;
+      document.getElementById('wallet-cost').innerText = walletLv >= 8 ? 'MAX' : walletCost;
+    }
+
+    function fireCannon() {
+      if (gameOver || cannonCharge < 100) return;
+      cannonCharge = 0;
+      const dmg = Math.floor(250 + currentStage * 45);
+      enemies.forEach(e => { e.hp -= dmg; e.x = Math.max(85, e.x - 45); });
+    }
+
+    function spawnEnemy(isBoss) {
+      let maxIdx = 2;
+      if (currentStage >= 2001) maxIdx = enemyPool.length;
+      else if (currentStage >= 1001) maxIdx = 6;
+      else if (currentStage >= 300) maxIdx = 5;
+      else if (currentStage >= 50) maxIdx = 4;
+      const t = isBoss ? enemyPool[maxIdx - 1] : enemyPool[Math.floor(Math.random() * maxIdx)];
+      const bossMult = isBoss ? (currentStage % 100 === 0 ? 4.0 : 2.5) : 1.0;
+      enemies.push({
+        x: 90, hp: Math.floor(t.baseHp * stageScale * bossMult),
+        atk: Math.floor(t.baseAtk * stageScale * (isBoss ? 1.6 : 1.0)),
+        speed: t.speed, emoji: isBoss ? '👑' + t.emoji : t.emoji,
+        size: isBoss ? t.size + 10 : t.size, atkTimer: 0
+      });
+    }
+
+    function finishBattle(isWin) {
+      if (gameOver) return;
+      gameOver = true; battleRunning = false;
+      const overlay = document.getElementById('result-overlay');
+      const title = document.getElementById('res-title');
+      const desc = document.getElementById('res-desc');
+      const nextBtn = document.getElementById('next-st-btn');
+      document.getElementById('retry-st-btn').onclick = () => startBattle(currentStage);
+
+      if (isWin) {
+        title.innerText = '🎉 ステージクリア！'; title.style.color = '#ffd54f';
+        const isFirst = currentStage >= (saveData.maxStage || 1);
+        let reward = 10;
+        if (isFirst) {
+          if (currentStage % 100 === 0) reward = 150;
+          else if (currentStage > 2000) reward = 50;
+          else if (currentStage > 1000) reward = 40;
+          else reward = 25;
+          if (currentStage < MAX_TOTAL_STAGE) saveData.maxStage = currentStage + 1;
+        }
+        saveData.nekokan = (saveData.nekokan || 0) + reward;
+        const gainXp = Math.floor((300 + currentStage * 80) * (currentStage % 10 === 0 ? 2 : 1));
+        saveData.xp = (saveData.xp || 0) + gainXp;
+        let dropMat = 1, dropRMat = 0;
+        if (currentStage % 100 === 0) { dropMat = 10; dropRMat = 3; }
+        else if (currentStage % 10 === 0) { dropMat = 3; dropRMat = 1; }
+        saveData.matatabi = (saveData.matatabi || 0) + dropMat;
+        saveData.rainbowMatatabi = (saveData.rainbowMatatabi || 0) + dropRMat;
+        let dropText = '🌱マタタビ +' + dropMat + '個' + (dropRMat > 0 ? ' / 🌈虹マタタビ +' + dropRMat + '個' : '');
+        desc.innerText = (isFirst ? '初回クリア報酬！' : '周回クリア報酬！') + ' ネコ缶 +' + reward + '個 / ⚡XP +' + gainXp.toLocaleString() + '\n進化素材: ' + dropText;
+        saveGameAsync();
+        if (currentStage < MAX_TOTAL_STAGE) { nextBtn.style.display = 'inline-block'; nextBtn.onclick = () => startBattle(currentStage + 1); }
+        else nextBtn.style.display = 'none';
+      } else {
+        title.innerText = '💀 敗北...'; title.style.color = '#ff5252';
+        desc.innerText = '⚡ 育成・進化タブでXPレベルアップやマタタビ進化をしよう！';
+        nextBtn.style.display = 'none';
+      }
+      overlay.style.display = 'flex';
+    }
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    function battleLoop() {
+      if (!battleRunning || gameOver) return;
+      frameCount++;
+      money = Math.min(maxMoney, money + (0.6 + walletLv * 0.45));
+      if (cannonCharge < 100) cannonCharge = Math.min(100, cannonCharge + 0.12);
+      const spawnInterval = Math.max(70, 190 - Math.floor(currentStage / 25));
+      if (frameCount % spawnInterval === 0) spawnEnemy(false);
+
+      for (let i = allies.length - 1; i >= 0; i--) {
+        const a = allies[i];
+        let target = enemies.find(e => Math.abs(a.x - e.x) < 42);
+        if (target) { if (++a.atkTimer >= 28) { target.hp -= a.atk; a.atkTimer = 0; } }
+        else if (a.x <= 95) { if (++a.atkTimer >= 28) { enemyHp = Math.max(0, enemyHp - a.atk); a.atkTimer = 0; } }
+        else a.x -= a.speed;
+      }
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        let target = allies.find(a => Math.abs(e.x - a.x) < 42);
+        if (target) { if (++e.atkTimer >= 30) { target.hp -= e.atk; e.atkTimer = 0; } }
+        else if (e.x >= 705) { if (++e.atkTimer >= 30) { allyHp = Math.max(0, allyHp - e.atk); e.atkTimer = 0; } }
+        else e.x += e.speed;
+      }
+      for (let i = allies.length - 1; i >= 0; i--) { if (allies[i].hp <= 0) allies.splice(i, 1); }
+      for (let i = enemies.length - 1; i >= 0; i--) { if (enemies[i].hp <= 0) { money = Math.min(maxMoney, money + 35); enemies.splice(i, 1); } }
+
+      activeDeckChars.forEach(c => {
+        if (cooldowns[c.id] > 0) cooldowns[c.id]--;
+        const btn = document.getElementById('unit-btn-' + c.id);
+        const bar = document.getElementById('cd-bar-' + c.id);
+        if (btn) btn.disabled = (money < c.cost || cooldowns[c.id] > 0);
+        if (bar) bar.style.width = Math.min(100, (cooldowns[c.id] / 90) * 100) + '%';
+      });
+
+      document.getElementById('money').innerText = Math.floor(money);
+      document.getElementById('max-money').innerText = maxMoney;
+      document.getElementById('ally-hp-txt').innerText = allyHp;
+      document.getElementById('enemy-hp-txt').innerText = enemyHp;
+      document.getElementById('wallet-btn').disabled = (walletLv >= 8 || money < walletCost);
+      document.getElementById('cannon-pct').innerText = Math.floor(cannonCharge);
+      document.getElementById('cannon-btn').disabled = (cannonCharge < 100);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = currentStage >= 2001 ? '#4a148c' : (currentStage >= 1001 ? '#b71c1c' : '#5d4037');
+      ctx.fillRect(20, 110, 65, 100); ctx.font = '32px sans-serif'; ctx.fillText('🏯', 35, 155);
+      ctx.fillStyle = '#eceff1'; ctx.fillRect(715, 110, 65, 100); ctx.fillText('🏰', 730, 155);
+      allies.forEach(a => { ctx.font = a.size + 'px sans-serif'; ctx.fillText(a.emoji, a.x - a.size / 2, 204); });
+      enemies.forEach(e => { ctx.font = e.size + 'px sans-serif'; ctx.fillText(e.emoji, e.x - e.size / 2, 204); });
+
+      if (enemyHp <= 0) finishBattle(true);
+      else if (allyHp <= 0) finishBattle(false);
+      else requestAnimationFrame(battleLoop);
+    }
+    let deckFilter = 'すべて', evoFilter = 'すべて', zukanFilter = 'すべて';
+    const rarities = ['すべて', '基本', 'レア', '激レア', '超激レア', '伝説レア', '聖夜限定', '年末年始限定', '管理者限定'];
+    function getBadgeColor(rarity) {
+      if (rarity === '伝説レア') return '#7b1fa2';
+      if (rarity === '年末年始限定') return '#b71c1c';
+      if (rarity === '聖夜限定') return '#1b5e20';
+      if (rarity === '管理者限定') return '#9c27b0';
+      if (rarity === '超激レア') return '#ff9800';
+      if (rarity === '激レア') return '#2196f3';
+      return '#757575';
+    }
+
+    function initFilterBars() {
+      const dBar = document.getElementById('deck-filter-bar');
+      const eBar = document.getElementById('evo-filter-bar');
+      const zBar = document.getElementById('zukan-filter-bar');
+      rarities.forEach(r => {
+        const b1 = document.createElement('button'); b1.type = 'button';
+        b1.className = 'filter-btn' + (r === 'すべて' ? ' active' : ''); b1.innerText = r;
+        b1.onclick = () => { deckFilter = r; dBar.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active')); b1.classList.add('active'); renderOwned(); };
+        dBar.appendChild(b1);
+
+        const bEvo = document.createElement('button'); bEvo.type = 'button';
+        bEvo.className = 'filter-btn' + (r === 'すべて' ? ' active' : ''); bEvo.innerText = r;
+        bEvo.onclick = () => { evoFilter = r; eBar.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active')); bEvo.classList.add('active'); renderEvo(); };
+        eBar.appendChild(bEvo);
+
+        const b2 = document.createElement('button'); b2.type = 'button';
+        b2.className = 'filter-btn' + (r === 'すべて' ? ' active' : ''); b2.innerText = r;
+        b2.onclick = () => { zukanFilter = r; zBar.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active')); b2.classList.add('active'); renderZukan(); };
+        zBar.appendChild(b2);
+      });
+    }
+
+    function renderDeck() {
+      const area = document.getElementById('deck-area'); area.innerHTML = '';
+      for (let i = 0; i < MAX_DECK; i++) {
+        const id = saveData.deckIds[i];
+        const c = (id !== undefined) ? ALL_CHARS.find(ch => ch.id === id) : null;
+        if (c) {
+          const stInfo = getCharStats(c);
+          area.innerHTML += '<div class="slot" onclick="removeFromDeck(' + i + ')">' +
+            '<div class="icon-circle" style="background:' + c.color + ';">' + stInfo.emoji + '</div>' +
+            '<strong>' + stInfo.name + '</strong>' +
+            '<span style="font-size:10px; color:#ef6c00;">Lv.' + stInfo.charLv + '</span>' +
+            '<span style="color:#d32f2f; font-size:10px;">[外す]</span></div>';
+        } else {
+          area.innerHTML += '<div class="slot empty">枠 ' + (i + 1) + '</div>';
+        }
+      }
+    }
+
+    function renderOwned() {
+      const grid = document.getElementById('owned-grid'); grid.innerHTML = '';
+      ALL_CHARS.filter(c => saveData.ownedIds.includes(c.id)).filter(c => deckFilter === 'すべて' || c.rarity === deckFilter).forEach(c => {
+        const stInfo = getCharStats(c); const inDeck = saveData.deckIds.includes(c.id);
+        const div = document.createElement('div');
+        div.className = 'card' + (inDeck ? ' in-deck' : '') + (c.isLegend ? ' legend-card' : '');
+        div.innerHTML = '<span class="badge" style="background:' + getBadgeColor(c.rarity) + ';">' + c.rarity + '</span> ' +
+          '<span class="badge" style="background:#ef6c00;">Lv.' + stInfo.charLv + '</span>' +
+          '<div class="icon-circle" style="background:' + c.color + ';">' + stInfo.emoji + '</div>' +
+          '<strong>' + stInfo.name + '</strong><br>' +
+          '<span style="color:#666;">' + stInfo.cost + '円 / 攻:' + stInfo.atk + '</span><br>' +
+          (inDeck ? '<strong style="color:#2e7d32;">✔ 編成中</strong>' : '<span style="color:#1976d2;">+ 追加</span>');
+        div.onclick = () => {
+          const idx = saveData.deckIds.indexOf(c.id);
+          if (idx !== -1) { if (saveData.deckIds.length <= 1) return alert('最低1体は必要です'); saveData.deckIds.splice(idx, 1); }
+          else { if (saveData.deckIds.length >= MAX_DECK) return alert('最大10体までです'); saveData.deckIds.push(c.id); }
+          renderDeck(); renderOwned(); saveGameAsync();
+        };
+        grid.appendChild(div);
+      });
+    }
+
+    function removeFromDeck(idx) {
+      if (saveData.deckIds.length <= 1) return alert('最低1体は必要です');
+      saveData.deckIds.splice(idx, 1); renderDeck(); renderOwned(); saveGameAsync();
+    }
+    function renderEvo() {
+      syncTopBar();
+      const grid = document.getElementById('evo-grid'); grid.innerHTML = '';
+      const ownedList = ALL_CHARS.filter(c => saveData.ownedIds.includes(c.id)).filter(c => evoFilter === 'すべて' || c.rarity === evoFilter);
+      if (ownedList.length === 0) { grid.innerHTML = '<div style="grid-column:1/-1; padding:20px; color:#888;">該当する所持キャラがいません</div>'; return; }
+
+      ownedList.forEach(c => {
+        const stInfo = getCharStats(c);
+        const cap = stInfo.cap;
+        const isAtCap = stInfo.charLv >= cap;
+        const lvCost = getLevelUpCost(c, stInfo.charLv);
+        const canLvUp = !isAtCap && (saveData.xp >= lvCost);
+
+        let tenCost = 0, tenCount = 0;
+        for (let lv = stInfo.charLv; lv < Math.min(cap, stInfo.charLv + 10); lv++) {
+          const costStep = getLevelUpCost(c, lv);
+          if (saveData.xp >= tenCost + costStep) { tenCost += costStep; tenCount++; } else break;
+        }
+
+        let lvBtnHtml = '';
+        if (stInfo.charLv >= 50) {
+          lvBtnHtml = '<button type="button" class="evo-btn" style="background:#78909c;" disabled>⚡ レベルMAX (50)</button>';
+        } else if (isAtCap && cap === 30) {
+          const uCost = getCapUnlockCost(c);
+          const canUnlock = (saveData.crystals || 0) >= (uCost.crystals || 0) &&
+                            (saveData.matatabi || 0) >= (uCost.matatabi || 0) &&
+                            (saveData.rainbowMatatabi || 0) >= (uCost.rainbowMatatabi || 0);
+          lvBtnHtml = '<button type="button" class="evo-btn" style="background:' + (canUnlock ? '#00838f' : '#90a4ae') + ';" ' + (canUnlock ? '' : 'disabled') + ' onclick="unlockCharCap(' + c.id + ')">🔓 上限解放Lv50 (' + uCost.label + ')</button>';
+        } else {
+          lvBtnHtml = '<button type="button" class="evo-btn" style="background:' + (canLvUp ? '#ff9800' : '#b0bec5') + ';" ' + (canLvUp ? '' : 'disabled') + ' onclick="levelUpChar(' + c.id + ', 1)">⚡ LvUP (' + lvCost.toLocaleString() + ' XP)</button>' +
+            (tenCount >= 2 ? '<button type="button" class="evo-btn" style="background:#f57c00;" onclick="levelUpChar(' + c.id + ', ' + tenCount + ')">⚡ +' + tenCount + 'Lv一括 (' + tenCost.toLocaleString() + ' XP)</button>' : '');
+        }
+
+        let evoBtnHtml = '';
+        if (stInfo.evoLv === 1) {
+          const ev = getEvoCost(c, 2); const canEvo = (saveData.matatabi || 0) >= ev.amount;
+          evoBtnHtml = '<button type="button" class="evo-btn" style="background:' + (canEvo ? '#43a047' : '#90a4ae') + ';" ' + (canEvo ? '' : 'disabled') + ' onclick="evolveChar(' + c.id + ', 2)">✨ 第2進化 (' + ev.label + ev.amount + ')</button>';
+        } else if (stInfo.evoLv === 2) {
+          const ev = getEvoCost(c, 3); const canEvo = (saveData.rainbowMatatabi || 0) >= ev.amount;
+          evoBtnHtml = '<button type="button" class="evo-btn" style="background:' + (canEvo ? '#e91e63' : '#90a4ae') + ';" ' + (canEvo ? '' : 'disabled') + ' onclick="evolveChar(' + c.id + ', 3)">🔥 第3進化 (' + ev.label + ev.amount + ')</button>';
+        } else {
+          evoBtnHtml = '<div style="margin-top:4px; font-size:11px; font-weight:bold; color:#c2185b;">🔥 最終形態到達済み</div>';
+        }
+
+        const div = document.createElement('div');
+        div.className = 'card' + (stInfo.evoLv === 3 ? ' evo-lv3' : (stInfo.evoLv === 2 ? ' evo-lv2' : '')) + (c.isLegend ? ' legend-card' : '');
+        div.style.cursor = 'default';
+        div.innerHTML = '<span class="badge" style="background:' + getBadgeColor(c.rarity) + ';">' + c.rarity + '</span> ' +
+          '<span class="badge" style="background:#ef6c00;">Lv.' + stInfo.charLv + '/' + cap + '</span>' +
+          '<div class="icon-circle" style="background:' + c.color + ';">' + stInfo.emoji + '</div>' +
+          '<strong>' + stInfo.name + '</strong><br>' +
+          '<span style="font-size:11px; color:#555;">HP:' + stInfo.hp.toLocaleString() + ' / 攻:' + stInfo.atk.toLocaleString() + '</span><br>' +
+          lvBtnHtml + evoBtnHtml;
+        grid.appendChild(div);
+      });
+    }
+
+    function unlockCharCap(id) {
+      const c = ALL_CHARS.find(ch => ch.id === id); if (!c) return;
+      const uCost = getCapUnlockCost(c);
+      if ((saveData.crystals || 0) < (uCost.crystals || 0) ||
+          (saveData.matatabi || 0) < (uCost.matatabi || 0) ||
+          (saveData.rainbowMatatabi || 0) < (uCost.rainbowMatatabi || 0)) {
+        return alert('上限解放に必要な素材が足りません！');
+      }
+      saveData.crystals -= (uCost.crystals || 0);
+      saveData.matatabi -= (uCost.matatabi || 0);
+      saveData.rainbowMatatabi -= (uCost.rainbowMatatabi || 0);
+      if (!saveData.levelCaps) saveData.levelCaps = {};
+      saveData.levelCaps[id] = 50;
+      alert('🔓 ' + c.name + ' のレベル上限が Lv.50 に解放されました！');
+      renderEvo(); saveGameAsync();
+    }
+
+    function levelUpChar(id, count) {
+      const c = ALL_CHARS.find(ch => ch.id === id); if (!c) return;
+      const cap = getCharCap(id);
+      let curLv = Math.min(cap, Math.max(1, Number((saveData.charLevels && saveData.charLevels[id]) || 1)));
+      let upgraded = 0;
+      for (let i = 0; i < count; i++) {
+        if (curLv >= cap) break;
+        const cost = getLevelUpCost(c, curLv);
+        if ((saveData.xp || 0) < cost) break;
+        saveData.xp -= cost; curLv++; upgraded++;
+      }
+      if (upgraded > 0) { if (!saveData.charLevels) saveData.charLevels = {}; saveData.charLevels[id] = curLv; renderEvo(); saveGameAsync(); }
+    }
+
+
+    function evolveChar(id, targetLv) {
+      const c = ALL_CHARS.find(ch => ch.id === id); if (!c) return;
+      const ev = getEvoCost(c, targetLv);
+      if (ev.type === 'matatabi') { if ((saveData.matatabi || 0) < ev.amount) return alert('マタタビが足りません'); saveData.matatabi -= ev.amount; }
+      else { if ((saveData.rainbowMatatabi || 0) < ev.amount) return alert('虹マタタビが足りません'); saveData.rainbowMatatabi -= ev.amount; }
+      if (!saveData.evoLevels) saveData.evoLevels = {};
+      saveData.evoLevels[id] = targetLv; alert('🎉 ' + c.name + ' が 第' + targetLv + '形態 に進化しました！'); renderEvo(); saveGameAsync();
+    }
+    function renderZukan() {
+      document.getElementById('zukan-count').innerText = saveData.ownedIds.length;
+      document.getElementById('zukan-total').innerText = ALL_CHARS.length;
+      const grid = document.getElementById('zukan-grid'); grid.innerHTML = '';
+      ALL_CHARS.filter(c => zukanFilter === 'すべて' || c.rarity === zukanFilter).forEach(c => {
+        const owned = saveData.ownedIds.includes(c.id);
+        const stInfo = owned ? getCharStats(c) : { emoji: '❓', name: '？？？', hp: '???', atk: '???', cost: c.cost, charLv: 0 };
+        const div = document.createElement('div');
+        div.className = 'card' + (owned ? '' : ' unowned') + (owned && c.isLegend ? ' legend-card' : ''); div.style.cursor = 'default';
+        div.innerHTML = '<span class="badge" style="background:' + getBadgeColor(c.rarity) + ';">' + c.rarity + '</span>' +
+          (owned ? ' <span class="badge" style="background:#ef6c00;">Lv.' + stInfo.charLv + '</span>' : '') +
+          '<div class="icon-circle" style="background:' + (owned ? c.color : '#cfd8dc') + ';">' + stInfo.emoji + '</div>' +
+          '<strong>' + stInfo.name + '</strong><br>' +
+          '<span style="font-size:11px; color:#555;">HP:' + stInfo.hp + ' / 攻:' + stInfo.atk + '</span><br>' +
+          '<div style="font-size:10px; color:#777; margin-top:3px;">' + (owned ? c.desc : '未所持') + '</div>';
+        grid.appendChild(div);
+      });
+    }
+
+    let eventConfig = { active: true, cost: 150, rateEvent: 0.03, rateLegend: 0.02, rateUber: 0.25, rateSuper: 8 };
+    function initGachaStatus() {
+      google.script.run.withSuccessHandler(res => {
+        if (res && res.isOpen) openNewYearUI();
+        else { document.getElementById('ny-locked-area').style.display = 'block'; if (saveData.isAdmin) document.getElementById('ny-admin-test').style.display = 'block'; }
+      }).getNewYearGachaStatus();
+      google.script.run.withSuccessHandler(res => {
+        if (res && res.isOpen) openXmasUI();
+        else { document.getElementById('xmas-locked-area').style.display = 'block'; if (saveData.isAdmin) document.getElementById('xmas-admin-test').style.display = 'block'; }
+      }).getXmasGachaStatus();
+      google.script.run.withSuccessHandler(cfg => {
+        if (!cfg) return;
+        eventConfig = Object.assign({}, eventConfig, cfg);
+        eventConfig.rateLegend = 0.02;
+        eventConfig.rateUber = 0.25;
+        eventConfig.rateSuper = 8;
+        if (eventConfig.rateEvent > 0.05) eventConfig.rateEvent = 0.03;
+        if (eventConfig.active) {
+          document.getElementById('event-gacha-area').style.display = 'block';
+          document.getElementById('ev-title').innerText = eventConfig.title;
+          document.getElementById('ev-desc').innerText = eventConfig.desc;
+          document.getElementById('ev-rates').innerText = '伝説レア ' + eventConfig.rateLegend + '% ｜ 限定激レア ' + eventConfig.rateEvent + '% ｜ 超激レア ' + eventConfig.rateUber + '% ｜ 激レア ' + eventConfig.rateSuper + '%';
+          document.getElementById('ev-btn-1').innerText = '1回 (' + eventConfig.cost + '個)';
+          document.getElementById('ev-btn-10').innerText = '10連 (' + (eventConfig.cost * 10) + '個)';
+          const b100 = document.getElementById('ev-btn-100');
+          if (b100) b100.innerText = '🔥 100連 (' + (eventConfig.cost * 100) + '個)';
+        }
+      }).getEventGachaConfig();
+    }
+    function openNewYearUI() { document.getElementById('ny-locked-area').style.display = 'none'; document.getElementById('ny-open-area').style.display = 'block'; }
+    function openXmasUI() { document.getElementById('xmas-locked-area').style.display = 'none'; document.getElementById('xmas-open-area').style.display = 'block'; }
+
+    function processGachaResults(results) {
+      const box = document.getElementById('result-area');
+      box.style.display = 'block';
+      let addMat = 0, addRMat = 0, addXp = 0, newCount = 0;
+      let rowsHtml = '';
+
+      results.forEach(c => {
+        let isNew = false;
+        let statusHtml = '';
+        if (!saveData.ownedIds.includes(c.id)) {
+          saveData.ownedIds.push(c.id);
+          isNew = true;
+          newCount++;
+          statusHtml = '<strong style="color:#d50000;">✨ NEW!</strong>';
+        } else if (c.isLegend || c.rarity === '超激レア' || c.isNewYearLimited || c.isXmasLimited) {
+          saveData.rainbowMatatabi = (saveData.rainbowMatatabi || 0) + 1;
+          saveData.xp = (saveData.xp || 0) + 2000;
+          addRMat++; addXp += 2000;
+          statusHtml = '<span style="color:#c2185b; font-weight:bold;">被り変換: 🌈虹マタタビ+1 & ⚡XP+2000</span>';
+        } else {
+          saveData.matatabi = (saveData.matatabi || 0) + 1;
+          saveData.xp = (saveData.xp || 0) + 500;
+          addMat++; addXp += 500;
+          statusHtml = '<span style="color:#2e7d32; font-weight:bold;">被り変換: 🌱マタタビ+1 & ⚡XP+500</span>';
+        }
+
+        if (results.length <= 10 || isNew || c.rarity !== 'レア') {
+          rowsHtml += '<div class="res-row"><span style="font-size:24px;">' + c.emoji + '</span><div><span class="badge" style="background:' + getBadgeColor(c.rarity) + ';">' + c.rarity + '</span> <strong>' + c.name + '</strong><br>' + statusHtml + '</div></div>';
+        }
+      });
+
+      const summaryHtml = '<div style="background:#fff3e0; padding:8px; border-radius:6px; margin-bottom:8px; font-size:12px;">' +
+        '<strong>📊 ' + results.length + '連サマリー：</strong> 新規キャラ <strong>' + newCount + '体</strong> ／ ' +
+        '獲得XP <strong>+' + addXp.toLocaleString() + '</strong> ／ 🌱マタタビ <strong>+' + addMat + '</strong> ／ 🌈虹マタタビ <strong>+' + addRMat + '</strong></div>';
+
+      box.innerHTML = '<h4 style="margin:0 0 8px; color:#e65100;">🎉 ' + results.length + '連ガチャ結果！</h4>' + summaryHtml +
+        '<div style="max-height:360px; overflow-y:auto;">' + (rowsHtml || '<div style="padding:10px; color:#666;">すべて既所持のレアキャラでした（素材に変換済み）</div>') + '</div>';
+      saveGameAsync();
+    }
+    function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function drawGacha(times) {
+      const totalCost = 100 * times; if ((saveData.nekokan || 0) < totalCost) return alert('ネコ缶が足りません！'); saveData.nekokan -= totalCost;
+      const legends = ALL_CHARS.filter(c => c.isLegend), ubers = ALL_CHARS.filter(c => c.rarity === '超激レア'), supers = ALL_CHARS.filter(c => c.rarity === '激レア' && !c.isEventLimited), rares = ALL_CHARS.filter(c => c.rarity === 'レア');
+      const results = [];
+      for (let i = 0; i < times; i++) {
+        const r = Math.random() * 100;
+        if (r < 0.02) results.push(pickRandom(legends));
+        else if (r < 0.22) results.push(pickRandom(ubers));
+        else if (r < 8.22 || (times >= 10 && i % 10 === 9)) results.push(pickRandom(supers));
+        else results.push(pickRandom(rares));
+      }
+      processGachaResults(results);
+    }
+
+    function drawEventGacha(times) {
+      const totalCost = eventConfig.cost * times; if ((saveData.nekokan || 0) < totalCost) return alert('ネコ缶が足りません！'); saveData.nekokan -= totalCost;
+      const legends = ALL_CHARS.filter(c => c.isLegend), evLimited = ALL_CHARS.filter(c => c.isEventLimited), ubers = ALL_CHARS.filter(c => c.rarity === '超激レア'), supers = ALL_CHARS.filter(c => c.rarity === '激レア' && !c.isEventLimited), rares = ALL_CHARS.filter(c => c.rarity === 'レア');
+      const results = [];
+      for (let i = 0; i < times; i++) {
+        const r = Math.random() * 100, p1 = eventConfig.rateLegend, p2 = p1 + eventConfig.rateEvent, p3 = p2 + eventConfig.rateUber, p4 = p3 + eventConfig.rateSuper;
+        if (r < p1) results.push(pickRandom(legends)); else if (r < p2) results.push(pickRandom(evLimited)); else if (r < p3) results.push(pickRandom(ubers));
+        else if (r < p4 || (times >= 10 && i % 10 === 9)) results.push(pickRandom(supers)); else results.push(pickRandom(rares));
+      }
+      processGachaResults(results);
+    }
+
+    function drawXmasGacha(times) {
+      const totalCost = 200 * times; if ((saveData.nekokan || 0) < totalCost) return alert('ネコ缶が足りません！'); saveData.nekokan -= totalCost;
+      const legends = ALL_CHARS.filter(c => c.isLegend), xmas = ALL_CHARS.filter(c => c.isXmasLimited), ubers = ALL_CHARS.filter(c => c.rarity === '超激レア'), supers = ALL_CHARS.filter(c => c.rarity === '激レア' && !c.isEventLimited), rares = ALL_CHARS.filter(c => c.rarity === 'レア');
+      const results = [];
+      for (let i = 0; i < times; i++) {
+        const r = Math.random() * 100;
+        if (r < 0.05) results.push(pickRandom(legends)); else if (r < 0.55) results.push(pickRandom(xmas)); else if (r < 0.95) results.push(pickRandom(ubers));
+        else if (r < 10.95 || (times >= 10 && i % 10 === 9)) results.push(pickRandom(supers)); else results.push(pickRandom(rares));
+      }
+      processGachaResults(results);
+    }
+
+    function drawNewYearGacha(times) {
+      const totalCost = 250 * times; if ((saveData.nekokan || 0) < totalCost) return alert('ネコ缶が足りません！'); saveData.nekokan -= totalCost;
+      const legends = ALL_CHARS.filter(c => c.isLegend), ny = ALL_CHARS.filter(c => c.isNewYearLimited), ubers = ALL_CHARS.filter(c => c.rarity === '超激レア'), supers = ALL_CHARS.filter(c => c.rarity === '激レア' && !c.isEventLimited), rares = ALL_CHARS.filter(c => c.rarity === 'レア');
+      const results = [];
+      for (let i = 0; i < times; i++) {
+        const r = Math.random() * 100;
+        if (r < 0.08) results.push(pickRandom(legends)); else if (r < 0.88) results.push(pickRandom(ny)); else if (r < 1.38) results.push(pickRandom(ubers));
+        else if (r < 11.38 || (times >= 10 && i % 10 === 9)) results.push(pickRandom(supers)); else results.push(pickRandom(rares));
+      }
+      processGachaResults(results);
+    }
+
+        function renderTitles() {
+      const customArea = document.getElementById('custom-titles-area'), listArea = document.getElementById('titles-list-area');
+      customArea.innerHTML = ''; listArea.innerHTML = '';
+      (saveData.customTitles || []).forEach(ct => {
+        const isEq = (saveData.equippedTitle === ct.name);
+        customArea.innerHTML += '<div class="title-card"><div>' + makeTitleBadgeHtml(ct.name, ct.color) + ' <span style="font-size:11px; color:#666;">【特別称号】</span></div><button type="button" class="admin-btn" style="background:' + (isEq ? '#757575' : '#4caf50') + ';" onclick="equipTitle(\'' + ct.name.replace(/'/g, "\\'") + '\', \'' + ct.color + '\')">' + (isEq ? '外す' : '装備する') + '</button></div>';
+      });
+      TITLES_LIST.forEach(t => {
+        const owned = saveData.ownedTitles.includes(t.id); if (t.adminOnly && !owned) return;
+        const isEq = (saveData.equippedTitle === t.name);
+        const btnHtml = owned ? '<button type="button" class="admin-btn" style="background:' + (isEq ? '#757575' : '#4caf50') + ';" onclick="equipTitle(\'' + t.name + '\', \'' + t.color + '\')">' + (isEq ? '外す' : '装備する') + '</button>' : '<button type="button" class="admin-btn" style="background:#0288d1;" onclick="buyTitle(\'' + t.id + '\')">💎 ' + t.cost + '個で解放</button>';
+        listArea.innerHTML += '<div class="title-card"><div>' + makeTitleBadgeHtml(t.name, t.color) + '<div style="font-size:11px; color:#666; margin-top:4px;">' + t.desc + '</div></div>' + btnHtml + '</div>';
+      });
+    }
+
+    function buyTitle(id) {
+      const t = TITLES_LIST.find(x => x.id === id); if (!t) return;
+      if ((saveData.crystals || 0) < t.cost) return alert('神託の結晶が足りません！');
+      saveData.crystals -= t.cost; saveData.ownedTitles.push(t.id); renderTitles(); saveGameAsync();
+    }
+    function equipTitle(name, color) {
+      if (saveData.equippedTitle === name) { saveData.equippedTitle = ''; saveData.equippedTitleColor = ''; }
+      else { saveData.equippedTitle = name; saveData.equippedTitleColor = color; }
+      renderTitles(); saveGameAsync();
+    }
+
+    function loadRanking(sortBy) {
+      document.getElementById('rk-btn-stage').classList.toggle('active', sortBy === 'stage');
+      document.getElementById('rk-btn-chars').classList.toggle('active', sortBy === 'chars');
+      const box = document.getElementById('ranking-list'); box.innerHTML = '読み込み中...';
+      google.script.run.withSuccessHandler(list => {
+        if (!Array.isArray(list)) return;
+        list.sort((a, b) => sortBy === 'chars' ? (b.ownedCount - a.ownedCount) : (b.maxStage - a.maxStage));
+        box.innerHTML = list.slice(0, 30).map((u, idx) => {
+          const titleHtml = u.equippedTitle ? (' ' + makeTitleBadgeHtml(u.equippedTitle, u.equippedTitleColor, 'font-size:10px; padding:2px 7px;')) : '';
+
+          const valStr = sortBy === 'chars' ? ('図鑑: <strong>' + u.ownedCount + '体</strong>') : ('Stage <strong>' + u.maxStage + '</strong>');
+          return '<div class="rank-row"><div><strong>' + (idx + 1) + '位</strong> ' + (u.isAdmin ? '🔨' : '') + u.username + titleHtml + '</div><div>' + valStr + '</div></div>';
+        }).join('');
+      }).getRankingData();
+    }
+        let chatCacheList = [];
+    let chatAutoTimer = null;
+
+    function loadChat(silent) {
+      const box = document.getElementById('chat-box');
+      if (!silent && chatCacheList.length === 0 && box) {
+        box.innerHTML = '<div style="color:#888; padding:10px;">読み込み中...</div>';
+      }
+      google.script.run.withSuccessHandler(list => {
+        if (Array.isArray(list)) {
+          chatCacheList = list;
+          renderChatList(list);
+        }
+      }).getChatMessages();
+
+      if (!chatAutoTimer) {
+        chatAutoTimer = setInterval(() => {
+          const chatView = document.getElementById('view-chat');
+          if (chatView && chatView.classList.contains('active')) {
+            loadChat(true);
+          }
+        }, 5000);
+      }
+    }
+
+    function renderChatList(list) {
+      const box = document.getElementById('chat-box');
+      if (!Array.isArray(list) || !box) return;
+      const wasAtBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 60;
+      box.innerHTML = list.map(m => {
+               const tBadge = m.title ? makeTitleBadgeHtml(m.title, m.titleColor, 'font-size:10px; padding:1px 6px; margin-right:4px;') : '';
+
+        return '<div class="chat-msg">' +
+          '<span style="color:#888; font-size:11px;">[' + m.time + ']</span> ' +
+          tBadge + '<strong>' + (m.isAdmin ? '🔨' : '') + m.user + '</strong> <span style="color:#666; font-size:11px;">(St.' + m.stage + ')</span>: ' +
+          m.msg + '</div>';
+      }).join('');
+      if (wasAtBottom) box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChat() {
+      const input = document.getElementById('chat-input');
+      const txt = input.value.trim();
+      if (!txt) return;
+      input.value = '';
+
+      const now = new Date();
+      const timeStr = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+      const tempMsg = {
+        time: timeStr,
+        user: curUser,
+        stage: saveData.maxStage || 1,
+        isAdmin: !!saveData.isAdmin,
+        title: saveData.equippedTitle || '',
+        titleColor: saveData.equippedTitleColor || '',
+        msg: txt.replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      };
+      chatCacheList.push(tempMsg);
+      renderChatList(chatCacheList);
+      const box = document.getElementById('chat-box');
+      if (box) box.scrollTop = box.scrollHeight;
+
+      google.script.run.withSuccessHandler(res => {
+        if (res && res.success && Array.isArray(res.list)) {
+          chatCacheList = res.list;
+          renderChatList(res.list);
+        } else if (res && !res.success) {
+          alert(res.msg);
+          loadChat(true);
+        }
+      }).postChatMessage(curUser, saveData.maxStage, saveData.isAdmin, txt, '', '', saveData.equippedTitle, saveData.equippedTitleColor);
+    }
+
+
+    let adminUsersCache = [];
+    function loadAdminUsers() {
+      google.script.run.withSuccessHandler(res => {
+        if (!res.success) return alert(res.msg);
+        adminUsersCache = res.users;
+        const charOpts = ALL_CHARS.map(c => '<option value="' + c.id + '">[' + c.rarity + '] ' + c.name + '</option>').join('');
+        const box = document.getElementById('adm-users-list');
+        box.innerHTML = res.users.map((u, idx) =>
+          '<div class="user-admin-card"><strong>👤 ' + u.username + '</strong> ' + (u.saveData.isAdmin ? '<span style="background:#d32f2f;color:#fff;padding:2px 6px;border-radius:4px;font-size:11px;">🔨管理者</span>' : '') + ' (Pass: ' + u.password + ')<br>' +
+          'Stage: <input type="number" id="adm-st-' + idx + '" value="' + u.saveData.maxStage + '" style="width:65px;"> ' +
+          '缶: <input type="number" id="adm-kan-' + idx + '" value="' + u.saveData.nekokan + '" style="width:75px;"> ' +
+          'XP: <input type="number" id="adm-xp-' + idx + '" value="' + u.saveData.xp + '" style="width:85px;"> ' +
+          '結晶: <input type="number" id="adm-cry-' + idx + '" value="' + u.saveData.crystals + '" style="width:60px;"><br>' +
+          '🌱マタタビ: <input type="number" id="adm-mat-' + idx + '" value="' + u.saveData.matatabi + '" style="width:60px;"> ' +
+          '🌈虹: <input type="number" id="adm-rmat-' + idx + '" value="' + u.saveData.rainbowMatatabi + '" style="width:60px;"> ' +
+          '<button type="button" class="admin-btn" style="background:#2e7d32;" onclick="admSaveRow(' + idx + ')">💾 保存</button>' +
+          '<button type="button" class="admin-btn" style="background:#7b1fa2;" onclick="admMaxAllChars(' + idx + ')">👑 全245体＆Lv50MAX付与</button>' +
+          '<button type="button" class="admin-btn" style="background:' + (u.saveData.isAdmin ? '#607d8b' : '#d32f2f') + ';" onclick="admToggleAdmin(' + idx + ')">' + (u.saveData.isAdmin ? '🔨 管理者解除' : '🔨 管理者権限を付与') + '</button>' +
+          '<br>🌈称号名: <input type="text" id="adm-rb-txt-' + idx + '" placeholder="好きな称号を入力" style="width:140px;"> ' +
+          '<button type="button" class="admin-btn" style="background:linear-gradient(90deg,#ff1744,#ff9100,#00e676,#00b0ff,#d500f9);" onclick="admGiveRainbowTitle(' + idx + ')">🌈 レインボー付与</button>' +
+          '<br>🐱個別キャラ: <select id="adm-char-sel-' + idx + '" style="max-width:170px; padding:3px;">' + charOpts + '</select> ' +
+          'Lv:<input type="number" id="adm-char-lv-' + idx + '" value="30" min="1" max="50" style="width:45px;"> ' +
+          '進化:<select id="adm-char-evo-' + idx + '" style="padding:3px;"><option value="1">第1形態</option><option value="2">第2形態</option><option value="3">第3形態</option></select> ' +
+          '<button type="button" class="admin-btn" style="background:#00897b;" onclick="admGiveSingleChar(' + idx + ')">🎁 キャラ付与</button></div>'
+        ).join('');
+      }).adminGetAllUsers('', curUser);
+    }
+    function admSaveRow(idx) {
+      const u = adminUsersCache[idx];
+      u.saveData.maxStage = Number(document.getElementById('adm-st-' + idx).value) || 1;
+      u.saveData.nekokan = Number(document.getElementById('adm-kan-' + idx).value) || 0;
+      u.saveData.xp = Number(document.getElementById('adm-xp-' + idx).value) || 0;
+      u.saveData.crystals = Number(document.getElementById('adm-cry-' + idx).value) || 0;
+      u.saveData.matatabi = Number(document.getElementById('adm-mat-' + idx).value) || 0;
+      u.saveData.rainbowMatatabi = Number(document.getElementById('adm-rmat-' + idx).value) || 0;
+      google.script.run.withSuccessHandler(res => { alert(res.msg); if (u.username === curUser) { saveData = u.saveData; saveGameAsync(); } }).adminSaveUser('', curUser, u.row, u.saveData);
+    }
+    function admToggleAdmin(idx) {
+      const u = adminUsersCache[idx]; const nextState = !u.saveData.isAdmin;
+      if (!confirm(u.username + ' に管理者権限を' + (nextState ? '付与' : '解除') + 'しますか？')) return;
+      u.saveData.isAdmin = nextState;
+      google.script.run.withSuccessHandler(res => { alert(u.username + ' の管理者権限を' + (nextState ? '付与' : '解除') + 'しました！'); if (u.username === curUser) { saveData = u.saveData; saveGameAsync(); } loadAdminUsers(); }).adminSaveUser('', curUser, u.row, u.saveData);
+    }
+    function admGiveRainbowTitle(idx) {
+      const u = adminUsersCache[idx];
+      const inputEl = document.getElementById('adm-rb-txt-' + idx);
+      const titleName = inputEl ? inputEl.value.trim() : '';
+      if (!titleName) return alert('付与したいレインボー称号の文字を入力してください！');
+      if (!Array.isArray(u.saveData.customTitles)) u.saveData.customTitles = [];
+      u.saveData.customTitles.push({ name: titleName, color: 'rainbow' });
+      u.saveData.equippedTitle = titleName;
+      u.saveData.equippedTitleColor = 'rainbow';
+      google.script.run.withSuccessHandler(res => {
+        alert(u.username + ' にレインボー称号「' + titleName + '」を付与＆装備しました！');
+        if (u.username === curUser) { saveData = u.saveData; saveGameAsync(); }
+        loadAdminUsers();
+      }).adminSaveUser('', curUser, u.row, u.saveData);
+    }
+    function admGiveSingleChar(idx) {
+      const u = adminUsersCache[idx];
+      const charId = Number(document.getElementById('adm-char-sel-' + idx).value);
+      const lv = Math.min(50, Math.max(1, Number(document.getElementById('adm-char-lv-' + idx).value) || 1));
+      const evo = Math.min(3, Math.max(1, Number(document.getElementById('adm-char-evo-' + idx).value) || 1));
+      const c = ALL_CHARS.find(ch => ch.id === charId);
+      if (!c) return;
+      if (!Array.isArray(u.saveData.ownedIds)) u.saveData.ownedIds = [];
+      if (!u.saveData.ownedIds.includes(charId)) u.saveData.ownedIds.push(charId);
+      if (!u.saveData.charLevels) u.saveData.charLevels = {};
+      if (!u.saveData.evoLevels) u.saveData.evoLevels = {};
+      if (!u.saveData.levelCaps) u.saveData.levelCaps = {};
+      u.saveData.charLevels[charId] = lv;
+      u.saveData.evoLevels[charId] = evo;
+      if (lv > 30) u.saveData.levelCaps[charId] = 50;
+      google.script.run.withSuccessHandler(res => {
+        alert(u.username + ' に「' + c.name + ' (Lv.' + lv + ' / 第' + evo + '形態)」を付与しました！');
+        if (u.username === curUser) { saveData = u.saveData; saveGameAsync(); }
+      }).adminSaveUser('', curUser, u.row, u.saveData);
+    }
+    function admMaxAllChars(idx) {
+      const u = adminUsersCache[idx]; u.saveData.ownedIds = ALL_CHARS.map(c => c.id);
+      if (!u.saveData.levelCaps) u.saveData.levelCaps = {};
+      ALL_CHARS.forEach(c => { u.saveData.charLevels[c.id] = MAX_CHAR_LV; u.saveData.evoLevels[c.id] = 3; u.saveData.levelCaps[c.id] = 50; });
+      google.script.run.withSuccessHandler(res => { alert('全245体・Lv.50・第3形態を付与しました！'); if (u.username === curUser) { saveData = u.saveData; saveGameAsync(); } }).adminSaveUser('', curUser, u.row, u.saveData);
+    }
+
+    function admPostNotice() { google.script.run.withSuccessHandler(res => alert(res.msg)).adminUpdateNotice('', curUser, document.getElementById('adm-notice-title').value, document.getElementById('adm-notice-body').value); }
+    function admGiftAll() { google.script.run.withSuccessHandler(res => alert(res.msg)).adminGiftAllUsers('', curUser, document.getElementById('adm-gift-type').value, document.getElementById('adm-gift-amt').value, document.getElementById('adm-gift-reason').value); }
+    function admSaveEvent() {
+      google.script.run.withSuccessHandler(res => alert(res.msg)).adminSaveEventGacha('', curUser, {
+        active: document.getElementById('adm-ev-active').checked, title: document.getElementById('adm-ev-title').value,
+        cost: document.getElementById('adm-ev-cost').value, rateEvent: document.getElementById('adm-ev-rate').value, desc: document.getElementById('adm-ev-desc').value
+      });
+    }
+    const STORY_CHAPTERS = [
+      {
+        id: 1, reqStage: 1, title: '第1章：にゃんこ軍団、出陣！', rewardText: '🥫ネコ缶+100 / ⚡XP+1,000',
+        reward: { nekokan: 100, xp: 1000 },
+        lines: [
+          { icon: '🐱', name: 'ネコ', text: 'ついにこの日が来たニャ！今日から僕たちが世界を侵略するニャ！' },
+          { icon: '🐶', name: 'わんこ', text: 'ワンワン！（ここから先は通さないワン！人間たちの平和はボクが守る！）' },
+          { icon: '🛡️', name: 'タンクネコ', text: '……（無言で前に立ちはだかり、壁になる準備をしている）' },
+          { icon: '🐱', name: 'ネコ', text: 'まずは小手調べだニャ！働きネコでお金を貯めて、一気に攻め込むニャー！' }
+        ]
+      },
+      {
+        id: 2, reqStage: 50, title: '第2章：日本列島制圧と新たな刺客', rewardText: '🥫ネコ缶+150 / 🌱マタタビ+3',
+        reward: { nekokan: 150, matatabi: 3 },
+        lines: [
+          { icon: '🐱', name: 'ネコ', text: 'ふぅ、日本各地の城を次々と落としてきたニャ。でも敵も強くなってきたニャ…' },
+          { icon: '🦍', name: 'ゴリさん', text: 'ウホッ！ウホホッ！（圧倒的なパワーで前線を押し返す！）' },
+          { icon: '🧙', name: 'ネコ魔導師', text: 'ふぉっふぉっふぉ。そんな時は「育成・進化」タブでXPを使ってレベルを上げるのじゃ！' },
+          { icon: '🐱', name: 'ネコ', text: 'なるほどニャ！XPでレベルを上げて、マタタビで進化すれば無敵だニャ！' }
+        ]
+      },
+      {
+        id: 3, reqStage: 200, title: '第3章：未来編・迫りくるエイリアン', rewardText: '🥫ネコ缶+200 / ⚡XP+10,000',
+        reward: { nekokan: 200, xp: 10000 },
+        lines: [
+          { icon: '🛸', name: '謎のUFO', text: 'ピピピ……地球ノ支配者ハ、ワレワレ宇宙人ニ交代スル……' },
+          { icon: '🐱', name: 'ネコ', text: 'な、なんだコイツら！？見たこともない色をしているニャ！' },
+          { icon: '🔥', name: '狂乱のネコ', text: 'ガァァァ！！（誰であろうと、にゃんこ軍団の邪魔をする奴は許さない！）' },
+          { icon: '🐱', name: 'ネコ', text: 'よし、未来の地球もまとめてにゃんこ軍団のものにするニャ！' }
+        ]
+      },
+      {
+        id: 4, reqStage: 600, title: '第4章：宇宙編・銀河の果ての決戦', rewardText: '🥫ネコ缶+300 / 🌈虹マタタビ+1',
+        reward: { nekokan: 300, rainbowMatatabi: 1 },
+        lines: [
+          { icon: '🌌', name: '宇宙の使者', text: 'よくぞここまで来た、地球のネコどもよ。だが銀河の壁は厚いぞ！' },
+          { icon: '🐉', name: 'ネコムート', text: 'グオオオオ！（漆黒の翼を広げ、圧倒的な破壊の波動を放つ！）' },
+          { icon: '🐱', name: 'ネコ', text: 'いけーっ！全軍突撃だニャ！宇宙の果てまでにゃんこで埋め尽くすニャ！' }
+        ]
+      },
+      {
+        id: 5, reqStage: 1001, title: '第5章：レジェンド魔界編・封印の崩壊', rewardText: '🥫ネコ缶+500 / 💎結晶+5',
+        reward: { nekokan: 500, crystals: 5 },
+        lines: [
+          { icon: '👹', name: '魔界の門番', text: 'ククク……宇宙を制した程度で調子に乗るなよ。ここからは伝説の魔界だ！' },
+          { icon: '🐱', name: 'ネコ', text: 'なんだこの禍々しい空気は……！今までの敵とは桁違いの迫力だニャ！' },
+          { icon: '👑', name: '伝説の勇者ネコ', text: '案ずるな。第3形態への進化とレベル50の力があれば、魔界の闇も切り裂ける！' }
+        ]
+      },
+      {
+        id: 6, reqStage: 2001, title: '最終章：新世界・神域への挑戦', rewardText: '🥫ネコ缶+1000 / 🌈虹マタタビ+3',
+        reward: { nekokan: 1000, rainbowMatatabi: 3 },
+        lines: [
+          { icon: '✨', name: '創造神', text: 'ついに神の領域にまで足を踏み入れたか、小さきネコたちよ……' },
+          { icon: '🐱', name: 'ネコ', text: '神様だろうと関係ないニャ！世界中の美味しいご飯とお昼寝の場所をよこすニャ！' },
+          { icon: '✨', name: '創造神', text: '面白い！ならばその力、余が直々に試してくれよう！いざ尋常に勝負だ！' },
+          { icon: '🐱', name: 'ネコ', text: '全員集合だニャー！にゃんこ大戦争、最終決戦スタートニャ！！' }
+        ]
+      }
+    ];
+
+    let activeStory = null;
+    let activeStoryIdx = 0;
+
+    function renderStoryList() {
+      const box = document.getElementById('story-list');
+      if (!box) return;
+      if (!Array.isArray(saveData.readStories)) saveData.readStories = [];
+      const curMax = Number(saveData.maxStage) || 1;
+
+      box.innerHTML = STORY_CHAPTERS.map(ch => {
+        const unlocked = curMax >= ch.reqStage;
+        const isRead = saveData.readStories.includes(ch.id);
+        return '<div style="border:2px solid ' + (unlocked ? (isRead ? '#81c784' : '#ff9800') : '#ccc') + '; background:' + (unlocked ? '#fff' : '#eceff1') + '; border-radius:8px; padding:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; text-align:left;">' +
+          '<div>' +
+          '<span class="badge" style="background:' + (unlocked ? (isRead ? '#4caf50' : '#ff9800') : '#90a4ae') + ';">' + (unlocked ? (isRead ? '✔ 読了済み' : '✨ NEW!') : '🔒 Stage ' + ch.reqStage + 'で解放') + '</span> ' +
+          '<strong style="font-size:14px;">' + ch.title + '</strong>' +
+          '<div style="font-size:11px; color:#e65100; margin-top:4px;">初回読了報酬: ' + ch.rewardText + '</div>' +
+          '</div>' +
+          '<button type="button" class="admin-btn" style="background:' + (unlocked ? '#2196f3' : '#b0bec5') + '; padding:8px 14px;" ' + (unlocked ? '' : 'disabled') + ' onclick="openStory(' + ch.id + ')">' +
+          (unlocked ? '📖 読む' : '🔒 未解放') + '</button>' +
+          '</div>';
+      }).join('');
+    }
+
+    function openStory(chapterId) {
+      const ch = STORY_CHAPTERS.find(c => c.id === chapterId);
+      if (!ch) return;
+      activeStory = ch;
+      activeStoryIdx = 0;
+      document.getElementById('st-modal-title').innerText = ch.title;
+      document.getElementById('story-modal').style.display = 'flex';
+      updateStoryModal();
+    }
+
+    function updateStoryModal() {
+      if (!activeStory) return;
+      const line = activeStory.lines[activeStoryIdx];
+      document.getElementById('st-modal-icon').innerText = line.icon;
+      document.getElementById('st-modal-speaker').innerText = line.name;
+      document.getElementById('st-modal-text').innerText = line.text;
+      document.getElementById('st-modal-page').innerText = (activeStoryIdx + 1) + ' / ' + activeStory.lines.length;
+      document.getElementById('st-modal-next').innerText = (activeStoryIdx === activeStory.lines.length - 1) ? '🎉 読了して報酬を受け取る' : '次へ ▶';
+    }
+
+    function nextStoryLine() {
+      if (!activeStory) return;
+      if (activeStoryIdx < activeStory.lines.length - 1) {
+        activeStoryIdx++;
+        updateStoryModal();
+      } else {
+        if (!Array.isArray(saveData.readStories)) saveData.readStories = [];
+        if (!saveData.readStories.includes(activeStory.id)) {
+          saveData.readStories.push(activeStory.id);
+          const rw = activeStory.reward || {};
+          if (rw.nekokan) saveData.nekokan = (saveData.nekokan || 0) + rw.nekokan;
+          if (rw.xp) saveData.xp = (saveData.xp || 0) + rw.xp;
+          if (rw.crystals) saveData.crystals = (saveData.crystals || 0) + rw.crystals;
+          if (rw.matatabi) saveData.matatabi = (saveData.matatabi || 0) + rw.matatabi;
+          if (rw.rainbowMatatabi) saveData.rainbowMatatabi = (saveData.rainbowMatatabi || 0) + rw.rainbowMatatabi;
+          alert('📖 ストーリー読了ボーナス獲得！\n' + activeStory.rewardText);
+          saveGameAsync();
+        }
+        closeStoryModal();
+        renderStoryList();
+      }
+    }
+
+    function closeStoryModal() {
+      document.getElementById('story-modal').style.display = 'none';
+      activeStory = null;
+    }
+
+    initFilterBars();
+    jumpToCurrent();
+    initGachaStatus();
+  </script>
+</body>
+</html>

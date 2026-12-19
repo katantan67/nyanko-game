@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>にゃんこ大戦争 - ログイン</title>
+  <script src="nyanko-core.js"></script>
+  <style>
+    body { text-align: center; font-family: sans-serif; background: #f4f4f9; margin: 0; padding: 20px; }
+    .card { max-width: 400px; margin: 30px auto; background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    h1 { color: #333; margin-bottom: 5px; font-size: 24px; }
+    .sub { color: #666; font-size: 13px; margin-bottom: 20px; }
+    input { width: 88%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
+    .btn { width: 95%; padding: 12px; margin: 8px 0; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; color: #fff; }
+    .btn-login { background: #4caf50; }
+    .btn-reg { background: #2196f3; }
+    .btn-guest { background: #9e9e9e; font-size: 14px; padding: 10px; }
+    .msg { color: #d32f2f; font-size: 13px; min-height: 20px; margin-top: 8px; font-weight: bold; }
+    .notice-box { max-width: 400px; margin: 15px auto; background: #fff8e1; border: 2px solid #ffb300; border-radius: 8px; padding: 12px; text-align: left; font-size: 13px; }
+  </style>
+</head>
+<body>
+
+  <div class="card" id="login-card">
+    <h1>🐱 にゃんこ大戦争</h1>
+    <div class="sub">全3000ステージ ＆ 全245体コンプを目指そう！</div>
+
+    <input type="text" id="username" placeholder="ユーザー名" maxlength="20"><br>
+    <input type="password" id="password" placeholder="パスワード" maxlength="30"><br>
+
+    <button type="button" class="btn btn-login" id="btn-login" onclick="doLogin()">🔑 ログインして始める</button>
+    <button type="button" class="btn btn-reg" id="btn-reg" onclick="doRegister()">✨ 新規登録して始める</button>
+    <hr style="margin: 15px 0; border: 0; border-top: 1px solid #eee;">
+    <button type="button" class="btn btn-guest" onclick="playAsGuest()">👤 ゲストとして遊ぶ（セーブなし）</button>
+
+    <div id="msg" class="msg"></div>
+    <div id="fallback-link" style="display:none; margin-top:10px;">
+      <a href="game.html" style="display:inline-block; background:#ff9800; color:#fff; padding:10px 20px; border-radius:8px; font-weight:bold; text-decoration:none;">▶ ゲーム画面へ進む</a>
+    </div>
+  </div>
+
+  <div id="notice-area" class="notice-box" style="display:none;">
+    <div style="font-weight:bold; color:#e65100; margin-bottom:4px;">📢 お知らせ：<span id="n-title"></span> <span id="n-date" style="font-size:11px; color:#777;"></span></div>
+    <div id="n-body" style="white-space:pre-wrap; color:#333;"></div>
+  </div>
+
+  <script>
+    function goIndex() {
+      window.location.href = "game.html";
+    }
+
+    (function checkAutoLogin() {
+      try {
+        const savedUser = localStorage.getItem('nyanko_user');
+        const savedData = localStorage.getItem('nyanko_save');
+        if (savedUser && savedUser !== 'ゲスト' && savedData) {
+          sessionStorage.setItem('nyanko_user', savedUser);
+          sessionStorage.setItem('nyanko_save', savedData);
+          document.getElementById('msg').style.color = '#2e7d32';
+          document.getElementById('msg').innerText = '🔄 ' + savedUser + ' さんとして自動ログイン中...';
+          goIndex();
+        }
+      } catch (e) {}
+    })();
+
+    function setLoading(isLoading, text) {
+      document.getElementById('btn-login').disabled = isLoading;
+      document.getElementById('btn-reg').disabled = isLoading;
+      document.getElementById('msg').style.color = isLoading ? '#1976d2' : '#d32f2f';
+      document.getElementById('msg').innerText = text || '';
+    }
+
+    function saveAndGo(user, saveData) {
+      try {
+        sessionStorage.setItem('nyanko_user', user);
+        sessionStorage.setItem('nyanko_save', JSON.stringify(saveData));
+        if (user !== 'ゲスト') {
+          localStorage.setItem('nyanko_user', user);
+          localStorage.setItem('nyanko_save', JSON.stringify(saveData));
+        }
+      } catch (e) {}
+      goIndex();
+    }
+
+    function doLogin() {
+      const u = document.getElementById('username').value.trim();
+      const p = document.getElementById('password').value.trim();
+      if (!u || !p) return setLoading(false, 'ユーザー名とパスワードを入力してください');
+
+      setLoading(true, 'ログイン中...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            saveAndGo(res.user, res.saveData);
+          } else {
+            setLoading(false, (res && res.msg) ? res.msg : 'ログインに失敗しました');
+          }
+        })
+        .withFailureHandler(function(err) {
+          setLoading(false, '通信エラー: ' + err.message);
+        })
+        .loginUser(u, p);
+    }
+
+    function doRegister() {
+      const u = document.getElementById('username').value.trim();
+      const p = document.getElementById('password').value.trim();
+      if (!u || !p) return setLoading(false, 'ユーザー名とパスワードを入力してください');
+      if (u === 'ゲスト') return setLoading(false, 'その名前は使用できません');
+
+      setLoading(true, '新規登録中...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            saveAndGo(res.user, res.saveData);
+          } else {
+            setLoading(false, (res && res.msg) ? res.msg : '登録に失敗しました');
+          }
+        })
+        .withFailureHandler(function(err) {
+          setLoading(false, '通信エラー: ' + err.message);
+        })
+        .registerUser(u, p);
+    }
+
+    function playAsGuest() {
+      const guestSave = {
+        nekokan: 200,
+        xp: 500,
+        crystals: 0,
+        matatabi: 0,
+        rainbowMatatabi: 0,
+        ownedIds:,
+        deckIds:,
+        evoLevels: {},
+        charLevels: {},
+        ownedTitles: [],
+        customTitles: [],
+        equippedTitle: '',
+        equippedTitleColor: '',
+        maxStage: 1,
+        isAdmin: false
+      };
+      saveAndGo('ゲスト', guestSave);
+    }
+
+    window.addEventListener('load', function() {
+      setTimeout(function() {
+        google.script.run.withSuccessHandler(function(n) {
+          if (n && n.title) {
+            document.getElementById('n-title').innerText = n.title;
+            document.getElementById('n-body').innerText = n.body;
+            document.getElementById('n-date').innerText = n.date ? '(' + n.date + ')' : '';
+            document.getElementById('notice-area').style.display = 'block';
+          }
+        }).getNotice();
+      }, 200);
+    });
+  </script>
+</body>
+</html>
